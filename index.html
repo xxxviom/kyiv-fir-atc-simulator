@@ -451,11 +451,17 @@ const KEY='kyivfir_session_v1';let ready=false;
 const ser=()=>JSON.stringify({v:1,saved:Date.now(),sec:SEC&&SEC.n,FLOW,T,spd,paused,ENT,view:{sc,ox,oy},hook:hook&&hook.cs,A:A.filter(a=>!a.land)},(k,v)=>(k=='z'||k=='vc'||k=='z0')?undefined:v);
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.v==1&&s.sec&&Array.isArray(s.A)&&Date.now()-s.saved<6*3600e3?s:null}catch(e){return null}};
 const drop=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
-const active=()=>SEC&&A.some(a=>a.own||inPoly(a.x,a.y,SEC.q));
+const active=()=>!!SEC;
 // 1) попередження браузера при оновленні/закритті
-addEventListener('beforeunload',e=>{if(!active())return;try{localStorage.setItem(KEY,ser())}catch(x){}e.preventDefault();e.returnValue='';return ''});
+addEventListener('beforeunload',e=>{if(!active()||window.__noWarn)return;try{localStorage.setItem(KEY,ser())}catch(x){}e.preventDefault();e.returnValue='';return ''});
 // 2) автозбереження кожні 2 с (тільки в секторній сесії)
 setInterval(()=>{if(!ready||!SEC)return;try{localStorage.setItem(KEY,ser())}catch(e){}},2000);
+// власне вікно підтвердження для F5 / Ctrl+R (кнопка оновлення в браузері покривається beforeunload)
+let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,ser())}catch(x){}
+ cm=document.createElement('div');cm.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;font:14px sans-serif';
+ cm.innerHTML='<div style="background:#2a1b1b;border:1px solid #ff7a7a;padding:18px 22px;max-width:430px;color:#ffe6e6"><b style="font-size:16px">⚠ Оновити сторінку?</b><p style="margin:10px 0">Триває сесія в секторі <b>'+SEC.n+'</b>. Оновлення перерве поточну повітряну обстановку. Після оновлення можна буде відновити збережений стан.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="rn" style="padding:6px 14px;background:#2fa35d;color:#fff;border:0">Залишитись</button><button id="ry" style="padding:6px 14px">Оновити</button></div></div>';
+ document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
+addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // перемикання сектора вручну на «усі» очищає збережене
 const ssEl=document.getElementById('ss');if(ssEl)ssEl.addEventListener('change',()=>{if(!ssEl.value)drop()});
 // 3) відновлення
