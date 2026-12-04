@@ -117,6 +117,8 @@ function crosses2(p){if(!SEC)return true;for(let i=0;i<p.length-1;i++){const a=F
 
 /* ===== Вильоти з аеропортів (UKBB, UKKK часті; UKWW, UKKV, UKDR, UKKG рідкі) ===== */
 AP.UKWW=xy(49.2395,28.6139);AP.UKKV=xy(50.2706,28.7386);AP.UKDR=xy(48.0431,33.2079);AP.UKKG=xy(48.5413,32.2828);for(const q of['UKWW','UKKV','UKDR','UKKG'])FX[q]=AP[q];
+const AFIZ={UKWW:'Vinnytsia',UKKV:'Zhytomyr',UKDR:'Kryvyi Rih',UKKG:'Kropyvnytskyi'};
+function callDue(a,inn){if(a.afiz)return a.fl>=49.5;if(a.dep)return inn||etaSec(a)<=60;return !inn&&etaSec(a)<=60}
 const DEPW=[['UKBB',.42],['UKKK',.3],['UKWW',.07],['UKKV',.06],['UKDR',.08],['UKKG',.07]];
 function spawnDep(){let x=Math.random(),ap='UKBB';for(const[q,w]of DEPW){if(x<w){ap=q;break}x-=w}
  const f=AP[ap];if(A.some(b=>Math.hypot(b.x-f[0],b.y-f[1])<4&&b.fl<80))return null;
@@ -124,7 +126,7 @@ function spawnDep(){let x=Math.random(),ap='UKBB';for(const[q,w]of DEPW){if(x<w)
  const p=ps[Math.random()*ps.length|0],r=[ap].concat(p),n=FX[r[1]];if(!n)return null;
  const brg=brgOf(f,FX[r[r.length-1]]),od=pickOD(brg),tp=od[2];let cfl=brg<180?270:260;{const mx=(PRF[tp]||{}).max;while(mx&&cfl>mx)cfl-=20}
  const cs=(AIRL[ap]||od[3]||'UKR')+(100+Math.random()*899|0);
- const a={cs,tp,x:f[0],y:f[1],h:brgOf(f,n),gs:200,fl:18,tfl:cfl,rt:r,i:1,k:'U',tg:null,tgs:null,dest:null,dep:ap,adst:od[1],cfl,own:false,hist:[]};
+ const a={cs,tp,x:f[0],y:f[1],h:brgOf(f,n),gs:200,fl:18,tfl:(SEC&&AFIZ[ap])?50:cfl,afiz:!!(SEC&&AFIZ[ap]),rt:r,i:1,k:'U',tg:null,tgs:null,dest:null,dep:ap,adst:od[1],cfl,own:false,hist:[]};
  a.eIdx=null;a.eFL=null;a.rlm=null;a.gs=natSpd(a);a.fpl={dep:ap,dst:od[1],sp:'N0'+String(Math.round(a.gs)).padStart(3,'0')+'F'+cfl,rt:fplRoute(p,null),star:null};
  snap(a);if(!entryClear(a))return null;A.push(a);return a}
 
@@ -194,7 +196,7 @@ function step(a,dt){let th=a.tg;
  if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
  {const tg=a.tgs??natSpd(a);a.gs+=Math.max(-2*dt,Math.min(2*dt,tg-a.gs))}
  const dl=a.tfl-a.fl,vr=(a.vs||a.vsAuto||((PRF[a.tp]||PRF['B738/M'])[a.tfl>a.fl?'roc':'rod']))/6000;a.fl+=Math.max(-vr*dt,Math.min(vr*dt,dl));
- if(a.dep&&!a.ra&&!a.askRet&&!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)||pip(a.x,a.y,UAR))))a.tfl=a.cfl;
+ if(a.dep&&!a.afiz&&!a.ra&&!a.askRet&&!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)||pip(a.x,a.y,UAR))))a.tfl=a.cfl;
  if(a.dest){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]);if(!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)||pip(a.x,a.y,UAR)))&&!a.ra&&!a.askRet)autoVert(a,d);if(d<3.5||a.fl<=50.5)a.land=1}
   const v=a.gs*dt/3600,r=a.h*Math.PI/180;a.x+=Math.sin(r)*v;a.y+=Math.cos(r)*v}
 
@@ -219,7 +221,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,.2)*(paused?0:spd);last=now;T+=dt;
  if(dt>0){A.forEach(a=>step(a,dt));swt+=dt;while(swt>=5){swt-=5;A.forEach(snap)}A.forEach(a=>{if(!a.vflag||a.afl==null)a.afl=a.tfl;a.sec=secOf(a);if(SEC){const inn=inPoly(a.x,a.y,SEC.q);if(inn)a.seen=true;if(!inn&&a.seen&&dpoly(a.x,a.y,SEC.q)>60)a.land=1;if(inn&&!a.in){a.in=true;ENT.push(T)}
    if(!inn&&a.in&&dpoly(a.x,a.y,SEC.q)>3){a.in=false;if(a.own){a.own=false;mmsg='Не передано: '+a.cs}a.xfer=false}
-   if(window.PTT){}else if((!inn||a.dep)&&!a.own&&!a.called&&!a.xfer&&(a.dep?inn||etaSec(a)<=60:etaSec(a)<=60)){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
+   if(window.PTT){}else if(!a.own&&!a.called&&!a.xfer&&callDue(a,inn)){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
   nsp+=dt;if(nsp>(SEC?3600/FLOW:14)&&A.length<90&&(!SEC||A.filter(a=>a.own||inPoly(a.x,a.y,SEC.q)||etaEnter(a)<2400).length<15)){nsp=0;if(!spawn())nsp=(SEC?3600/FLOW:14)*.7}
   conflictStep()}
  draw();requestAnimationFrame(loop)}
@@ -327,7 +329,7 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else if(k=='vs')t='Rate of '+(a.tfl<a.fl?'descent ':'climb ')+ftW(v)+' feet per minute';
  else if(k=='dct')t='Direct '+((String(v).length==4&&AP[v])?nato(v):String(v).toLowerCase());else if(k=='tcc')t='TCAS climb';else if(k=='tcd')t='TCAS descent';else if(k=='tce')t='Clear of conflict'+(v?', request flight level '+dg(String(v).padStart(3,'0')):'');
  else if(k=='hk'){const m=String(v).match(/^→ (.+?)(?: (\d{3}\.\d{3}))?(?: \(.+\))?$/);if(!m)return;t='Contact '+m[1]+(m[2]?' '+dg(m[2]):'')}
- else if(k=='chk'&&a.dep){full='Kyiv Radar, '+cs+', airborne, passing flight level '+FLs+', climbing flight level '+dg(String(Math.round(a.tfl)).padStart(3,'0'))}else if(k=='chk'){const f=nearFix(a);full='Kyiv Radar, '+cs+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}else if(k=='chk2'){const f=nearFix(a);full='Kyiv Radar, '+cs+', again'+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}
+ else if((k=='chk'||k=='chk2')&&a.afiz){full='Kyiv Radar, '+cs+', just departed from '+AFIZ[a.dep]+', request to enter controlled airspace, cruising level '+dg(String(a.cfl).padStart(3,'0'))}else if(k=='chk'&&a.dep){full='Kyiv Radar, '+cs+', airborne, passing flight level '+FLs+', climbing flight level '+dg(String(Math.round(a.tfl)).padStart(3,'0'))}else if(k=='chk'){const f=nearFix(a);full='Kyiv Radar, '+cs+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}else if(k=='chk2'){const f=nearFix(a);full='Kyiv Radar, '+cs+', again'+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}
  else return;
  if(!full)full=t+', '+cs;
  if(!a.vc){const vs=vcs();a.vc={v:vs.length?vs[Math.random()*vs.length|0]:null,p:.6+Math.random()*.9,r:.9+Math.random()*.25}}
@@ -498,7 +500,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 02:40';window.BUILD=BUILD;
+const BUILD='2026-12-05 03:00';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
