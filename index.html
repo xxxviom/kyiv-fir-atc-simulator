@@ -95,7 +95,7 @@ function startFL(a){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]),cm=c
 function distAlong(a,idx){let d=0,px=a.x,py=a.y;for(let i=a.i;i<=idx&&i<a.rt.length;i++){const f=FX[a.rt[i]];d+=Math.hypot(f[0]-px,f[1]-py);px=f[0];py=f[1]}return d}
 function natSpd(a){const p=PRF[a.tp]||PRF['B738/M'],f=a.fl;let c=f<100?Math.min(p.cas,250):p.cas,v=Math.min(p.mc*snd(f),c*(1+f*.002));
  if(a.dest){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]);const cs=d<6?145:d<14?170:d<30?200:d<60?230:999;v=Math.min(v,cs*(1+f*.002))}return v}
-function fplRoute(r,star){const n=r.filter(k=>k[0]!='~'&&k!='UKBB'&&k!='UKKK');return n.join(' DCT ')+(star?' '+star.replace(' ',''):'')}
+function fplRoute(r,star){const n=r.filter(k=>k[0]!='~'&&!AP[k]);return n.join(' DCT ')+(star?' '+star.replace(' ',''):'')}
 // ---- STAR (RWY 36R: BB points from radar photos; other runways schematic)
 const EPD={"GOTAP": [50.255, 31.82], "KONIP": [49.745, 31.4433], "KUVAL": [51.8131, 31.0072], "NANIR": [50.8333, 30.2617], "NEMIP": [52.0703, 32.3864], "SULUM": [49.5578, 30.6925], "VEBIX": [49.8261, 31.8525], "AMKAB": [48.2183, 31.5056], "LAPVA": [50.4564, 28.6925], "TUVOG": [50.9464, 30.9778], "GAMLA": [49.27, 30.4228], "CY": [50.0691, 31.415], "SLV": [50.43, 29.45]},BBP={"ASVEN": [49.9492, 31.4293], "CY": [50.0691, 31.415], "BB658": [50.2073, 31.2578], "BB656": [50.2043, 31.1531], "BB654": [50.1959, 31.0221], "BB652": [50.1246, 31.0114], "BB650": [50.0593, 31.0114], "BB648": [49.9924, 30.9994], "BB646": [49.9233, 31.0018], "BB644": [49.858, 30.9971], "BB642": [49.8626, 30.8661], "BB640": [49.9287, 30.8697], "BB638": [49.9924, 30.878], "BB636": [50.0615, 30.8792], "BB634": [50.1291, 30.8816], "BB630": [50.1967, 30.9054]};
 const RWY={UKBB:{'36R':{t:[50.3265,30.9033],f:358,des:'W'},'36L':{t:[50.3300,30.8862],f:358,des:'V'},'18L':{t:[50.3640,30.9033],f:178,des:'L'},'18R':{t:[50.3620,30.8862],f:178,des:'R'}},UKKK:{'08':{t:[50.4000,30.4330],f:84,des:'M'},'26':{t:[50.4035,30.4670],f:264,des:'N'}}};
@@ -114,7 +114,20 @@ function mkArr(){let x=Math.random(),ap='UKBB';for(const [q,w] of ARP){if(x<w){a
   if(!best)return null;const {p,st}=best,lm={};st.keys.forEach((k,i)=>{if(st.names[i])lm[k]=st.names[i]});return{ap,k:'U',star:st.name,lm,ce:p.length-1,eIdx:p.length,eFL:100,r:p.concat(st.keys,[ap])}}
  const ps=arrFor(FX[ap],ap,80).filter(p=>crosses2(p));if(!ps.length)return null;const p=ps[Math.random()*ps.length|0];return{ap,k:'U',star:null,lm:null,ce:p.length-1,eIdx:null,eFL:null,r:p.concat([ap])}}
 function crosses2(p){if(!SEC)return true;for(let i=0;i<p.length-1;i++){const a=FX[p[i]],b=FX[p[i+1]],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4));for(let j=0;j<=n;j++)if(inPoly(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n,SEC.q))return true}return false}
-function spawn(){const pool=SEC?rk.filter(crosses):rk;if(!pool.length)return;let k=pool[Math.random()*pool.length|0],r=NAV.r[k].slice(),dest=null,star=null;
+
+/* ===== Вильоти з аеропортів (UKBB, UKKK часті; UKWW, UKKV, UKDR, UKKG рідкі) ===== */
+AP.UKWW=xy(49.2395,28.6139);AP.UKKV=xy(50.2706,28.7386);AP.UKDR=xy(48.0431,33.2079);AP.UKKG=xy(48.5413,32.2828);for(const q of['UKWW','UKKV','UKDR','UKKG'])FX[q]=AP[q];
+const DEPW=[['UKBB',.42],['UKKK',.3],['UKWW',.07],['UKKV',.06],['UKDR',.08],['UKKG',.07]];
+function spawnDep(){let x=Math.random(),ap='UKBB';for(const[q,w]of DEPW){if(x<w){ap=q;break}x-=w}
+ const f=AP[ap];if(A.some(b=>Math.hypot(b.x-f[0],b.y-f[1])<4&&b.fl<80))return null;
+ const ps=arrFor(f,'D'+ap,90).map(p=>p.slice().reverse()).filter(p=>crosses2(p));if(!ps.length)return null;
+ const p=ps[Math.random()*ps.length|0],r=[ap].concat(p),n=FX[r[1]];if(!n)return null;
+ const brg=brgOf(f,FX[r[r.length-1]]),od=pickOD(brg),tp=od[2],cfl=pickFL(tp,brg,false);
+ const cs=(AIRL[ap]||od[3]||'UKR')+(100+Math.random()*899|0);
+ const a={cs,tp,x:f[0],y:f[1],h:brgOf(f,n),gs:200,fl:18,tfl:60,rt:r,i:1,k:'U',tg:null,tgs:null,dest:null,dep:ap,adst:od[1],cfl,own:false,hist:[]};
+ a.eIdx=null;a.eFL=null;a.rlm=null;a.gs=natSpd(a);a.fpl={dep:ap,dst:od[1],sp:'N0'+String(Math.round(a.gs)).padStart(3,'0')+'F'+cfl,rt:fplRoute(p,null),star:null};
+ snap(a);A.push(a);return a}
+function spawn(){if(!window.noDep&&Math.random()<(SEC?.3:.15)){const d=spawnDep();if(d)return d}const pool=SEC?rk.filter(crosses):rk;if(!pool.length)return;let k=pool[Math.random()*pool.length|0],r=NAV.r[k].slice(),dest=null,star=null;
  const arr=Math.random()<.4?mkArr():null;let ce=r.length-1;if(arr){r=arr.r;k=arr.k;dest=arr.ap;star=arr.star;ce=arr.ce}else if(Math.random()<.5)r.reverse();ce=r.length>ce?ce:r.length-1;if(!arr)ce=r.length-1;
  if(r.length<2)return;const f=FX[r[0]],n=FX[r[1]],brg=brgOf(f,FX[r[Math.max(1,ce)]]);
  const od=pickOD(brg),tp=od[2],upper=k[0]=='U'&&!PRF[tp].max,fl=pickFL(tp,brg,upper),dep=od[0],dst=dest||od[1];
@@ -122,7 +135,8 @@ function spawn(){const pool=SEC?rk.filter(crosses):rk;if(!pool.length)return;let
  const a={cs,tp,x:f[0],y:f[1],h:brgOf(f,n),gs:300,fl,tfl:fl,rt:r,i:1,k,tg:null,tgs:null,dest,own:false,hist:[]};
  a.eIdx=arr?arr.eIdx:null;a.eFL=arr?arr.eFL:null;a.rlm=arr?arr.lm:null;a.gs=natSpd(a);a.fpl={dep,dst,sp:'N0'+String(Math.round(a.gs)).padStart(3,'0')+'F'+fl,rt:fplRoute(r,star),star};if(SEC){const de=entryDist(a);if(de==null)return;placeAt(a,Math.max(0,de-a.gs*(TEMIN+Math.random()*(TEMAX-TEMIN))/3600));if(a.dest){a.fl=a.tfl=startFL(a);a.gs=natSpd(a)}}
  snap(a);A.push(a);if(SEC&&(inPoly(a.x,a.y,SEC.q)||!(etaEnter(a)>=TEMIN-30)||!isFinite(etaEnter(a))||!safeEntry(a))){A.pop();return}return a}
-function populate(n){A=[];if(SEC){TEMIN=125;TEMAX=300;let t=0;while(A.length<n&&t++<n*30)spawn();A.forEach(a=>{a.sec=secOf(a);a.own=false;a.hist=[];a.px=null;snap(a)});TEMIN=150;TEMAX=420;return}let t=0;while(A.length<n&&t++<n*6){const a=spawn();if(!a)continue;let ix=Math.random()*(a.rt.length-1)|0,u=Math.random();if(SEC&&Math.random()<.7){const pt=[];for(let i=0;i<a.rt.length-1;i++){const p=FX[a.rt[i]],q=FX[a.rt[i+1]],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/4);for(let j=0;j<n;j++){if(inPoly(p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n,SEC.q))pt.push([i,j/n])}}if(pt.length){const c=pt[Math.random()*pt.length|0];ix=c[0];u=c[1]}}const f=FX[a.rt[ix]],q=FX[a.rt[ix+1]];a.i=ix+1;a.x=f[0]+(q[0]-f[0])*u;a.y=f[1]+(q[1]-f[1])*u;a.h=(Math.atan2(q[0]-f[0],q[1]-f[1])*180/Math.PI+360)%360;if(a.dest){const f0=startFL(a);a.fl=a.tfl=f0;a.gs=natSpd(a)}a.hist=[];a.px=null;snap(a);a.sec=secOf(a);a.own=false;if(SEC){const te=etaEnter(a);if(inPoly(a.x,a.y,SEC.q)||!(te>=120)||!isFinite(te)||!safeEntry(a)){A.pop();continue}}}}
+function populate(n){A=[];window.noDep=true;try{populate0(n)}finally{window.noDep=false}}
+function populate0(n){A=[];if(SEC){TEMIN=125;TEMAX=300;let t=0;while(A.length<n&&t++<n*30)spawn();A.forEach(a=>{a.sec=secOf(a);a.own=false;a.hist=[];a.px=null;snap(a)});TEMIN=150;TEMAX=420;return}let t=0;while(A.length<n&&t++<n*6){const a=spawn();if(!a)continue;let ix=Math.random()*(a.rt.length-1)|0,u=Math.random();if(SEC&&Math.random()<.7){const pt=[];for(let i=0;i<a.rt.length-1;i++){const p=FX[a.rt[i]],q=FX[a.rt[i+1]],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/4);for(let j=0;j<n;j++){if(inPoly(p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n,SEC.q))pt.push([i,j/n])}}if(pt.length){const c=pt[Math.random()*pt.length|0];ix=c[0];u=c[1]}}const f=FX[a.rt[ix]],q=FX[a.rt[ix+1]];a.i=ix+1;a.x=f[0]+(q[0]-f[0])*u;a.y=f[1]+(q[1]-f[1])*u;a.h=(Math.atan2(q[0]-f[0],q[1]-f[1])*180/Math.PI+360)%360;if(a.dest){const f0=startFL(a);a.fl=a.tfl=f0;a.gs=natSpd(a)}a.hist=[];a.px=null;snap(a);a.sec=secOf(a);a.own=false;if(SEC){const te=etaEnter(a);if(inPoly(a.x,a.y,SEC.q)||!(te>=120)||!isFinite(te)||!safeEntry(a)){A.pop();continue}}}}
 
 function pathAhead(a,nm,st){const out=[];let d=0,px=a.x,py=a.y,i=a.i;if(a.tg!=null){const r=a.tg*Math.PI/180;while(d<nm){d+=st;out.push([px+Math.sin(r)*d,py+Math.cos(r)*d,d])}return out}
  let g2=0;while(d<nm&&g2++<2000){if(a.rt&&i<a.rt.length){const f=FX[a.rt[i]],dx=f[0]-px,dy=f[1]-py,L=Math.hypot(dx,dy);if(L<st){px=f[0];py=f[1];i++;continue}px+=dx/L*st;py+=dy/L*st}else{const r=a.h*Math.PI/180;px+=Math.sin(r)*st;py+=Math.cos(r)*st}d+=st;out.push([px,py,d])}return out}
@@ -174,6 +188,7 @@ function step(a,dt){let th=a.tg;
  if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
  {const tg=a.tgs??natSpd(a);a.gs+=Math.max(-2*dt,Math.min(2*dt,tg-a.gs))}
  const dl=a.tfl-a.fl,vr=(a.vs||a.vsAuto||((PRF[a.tp]||PRF['B738/M'])[a.tfl>a.fl?'roc':'rod']))/6000;a.fl+=Math.max(-vr*dt,Math.min(vr*dt,dl));
+ if(a.dep&&!a.ra&&!a.askRet&&!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)||pip(a.x,a.y,UAR))))a.tfl=a.cfl;
  if(a.dest){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]);if(!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)||pip(a.x,a.y,UAR)))&&!a.ra&&!a.askRet)autoVert(a,d);if(d<3.5||a.fl<=50.5)a.land=1}
   const v=a.gs*dt/3600,r=a.h*Math.PI/180;a.x+=Math.sin(r)*v;a.y+=Math.cos(r)*v}
 
@@ -198,7 +213,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,.2)*(paused?0:spd);last=now;T+=dt;
  if(dt>0){A.forEach(a=>step(a,dt));swt+=dt;while(swt>=5){swt-=5;A.forEach(snap)}A.forEach(a=>{a.sec=secOf(a);if(SEC){const inn=inPoly(a.x,a.y,SEC.q);if(inn)a.seen=true;if(!inn&&a.seen&&dpoly(a.x,a.y,SEC.q)>60)a.land=1;if(inn&&!a.in){a.in=true;ENT.push(T)}
    if(!inn&&a.in&&dpoly(a.x,a.y,SEC.q)>3){a.in=false;if(a.own){a.own=false;mmsg='Не передано: '+a.cs}a.xfer=false}
-   if(window.PTT){}else if(!inn&&!a.own&&!a.called&&!a.xfer&&etaSec(a)<=60){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
+   if(window.PTT){}else if((!inn||a.dep)&&!a.own&&!a.called&&!a.xfer&&(a.dep?inn||etaSec(a)<=60:etaSec(a)<=60)){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
   nsp+=dt;if(nsp>(SEC?3600/FLOW:14)&&A.length<90&&(!SEC||A.filter(a=>a.own||inPoly(a.x,a.y,SEC.q)||etaEnter(a)<2400).length<15)){nsp=0;spawn()}
   conflictStep()}
  draw();requestAnimationFrame(loop)}
@@ -231,8 +246,8 @@ function draw(){FR=[];LR=[];PT=A.map(b=>[sx(b.px??b.x),sy(b.py??b.y)]);g.clearRe
   g.fillStyle=col;const pf=a.pfl??a.fl;const ar=a.tfl>pf+.5?'↑':a.tfl<pf-.5?'↓':' ';const nx=a.rt&&a.i<a.rt.length&&a.tg==null?(a.rt[a.i][0]=='~'?'':a.rt[a.i]):'';
   const Z=(k,t,zx,yb)=>{const w=g.measureText(t).width;g.fillText(t,zx,yb);const z={k,x:zx-1,y:yb-10,w:w+2,h:12};a.z.push(z);if(mxy[0]>=z.x&&mxy[0]<=z.x+z.w&&mxy[1]>=z.y&&mxy[1]<=z.y+z.h){g.strokeStyle='#ffd24a';g.lineWidth=1;g.strokeRect(z.x-1,z.y,z.w+2,z.h)}return w};
   if(a.called&&SEC&&!a.own&&!a.xfer)g.fillStyle='#39ff14';const w0=Z('hk',a.cs+' •',a.lx,a.ly);if(a.cf&&performance.now()-a.cf<4000&&(((performance.now()-a.cf)/300)|0)%2==0){g.strokeStyle='#39ff14';g.lineWidth=1.5;g.strokeRect(a.lx-3,a.ly-11,w0+6,14)}if(CONF.has(a.cs)){g.fillStyle='#ff2020';g.beginPath();g.arc(a.lx+g.measureText(a.cs+' ').width+g.measureText('•').width/2,a.ly-4,2.25,0,7);g.fill()}g.fillStyle=col;if(al||a.ra)g.fillText(a.ra?'TCAS':'STCA',a.lx+w0+6,a.ly);if(a.askRet)g.fillText('REQ FL'+a.askRet,a.lx+w0+((al||a.ra)?46:6),a.ly);
-  const t1=fm(pf)+ar+' ';g.fillText(t1,a.lx,a.ly+12);const w1=g.measureText(t1).width;const w2=Z('cfl',fm(a.tfl),a.lx+w1,a.ly+12);g.fillText('  '+a.tp.slice(0,4)+(a.dest?' '+a.dest:''),a.lx+w1+w2,a.ly+12);
-  const w3=Z('spd',spdTxt(a),a.lx,a.ly+24);const w5=Z('vs','V'+String(Math.round((a.vs||2000)/100)).padStart(2,'0'),a.lx+w3+8,a.ly+24);const w4=Z('hdg','H'+fm(a.ph??a.h),a.lx+w3+w5+16,a.ly+24);const wd=Z('dct',nx||'DCT',a.lx+w3+w5+w4+24,a.ly+24);const l2=w1+w2+g.measureText('  '+a.tp.slice(0,4)+(a.dest?' '+a.dest:'')).width,l1=w0+((al||a.ra)?46:0)+(a.askRet?70:0);a.lw=Math.max(l1,l2,w3+w5+w4+wd+24)+8});
+  const t1=fm(pf)+ar+' ';g.fillText(t1,a.lx,a.ly+12);const w1=g.measureText(t1).width;const w2=Z('cfl',fm(a.tfl),a.lx+w1,a.ly+12);g.fillText('  '+a.tp.slice(0,4)+((a.dest||a.adst)?' '+(a.dest||a.adst):''),a.lx+w1+w2,a.ly+12);
+  const w3=Z('spd',spdTxt(a),a.lx,a.ly+24);const w5=Z('vs','V'+String(Math.round((a.vs||2000)/100)).padStart(2,'0'),a.lx+w3+8,a.ly+24);const w4=Z('hdg','H'+fm(a.ph??a.h),a.lx+w3+w5+16,a.ly+24);const wd=Z('dct',nx||'DCT',a.lx+w3+w5+w4+24,a.ly+24);const l2=w1+w2+g.measureText('  '+a.tp.slice(0,4)+((a.dest||a.adst)?' '+(a.dest||a.adst):'')).width,l1=w0+((al||a.ra)?46:0)+(a.askRet?70:0);a.lw=Math.max(l1,l2,w3+w5+w4+wd+24)+8});
  drawMS();document.getElementById('clk').textContent=new Date(T*1000).toISOString().substr(11,8);
  document.getElementById('st').textContent='AC: '+A.length+'  STCA: '+STCA.size/2+'  RNG '+Math.round(W/sc/2)}
 function fhi(){const d=document.getElementById('fhi');if(!hook){d.style.display='none';return}const a=hook;
@@ -306,7 +321,7 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else if(k=='vs')t='Rate of '+(a.tfl<a.fl?'descent ':'climb ')+ftW(v)+' feet per minute';
  else if(k=='dct')t='Direct '+((String(v).length==4&&AP[v])?nato(v):String(v).toLowerCase());else if(k=='tcc')t='TCAS climb';else if(k=='tcd')t='TCAS descent';else if(k=='tce')t='Clear of conflict'+(v?', request flight level '+dg(String(v).padStart(3,'0')):'');
  else if(k=='hk'){const m=String(v).match(/^→ (.+?)(?: (\d{3}\.\d{3}))?(?: \(.+\))?$/);if(!m)return;t='Contact '+m[1]+(m[2]?' '+dg(m[2]):'')}
- else if(k=='chk'){const f=nearFix(a);full='Kyiv Radar, '+cs+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}else if(k=='chk2'){const f=nearFix(a);full='Kyiv Radar, '+cs+', again'+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}
+ else if(k=='chk'&&a.dep){full='Kyiv Radar, '+cs+', airborne, passing flight level '+FLs+', climbing flight level '+dg(String(Math.round(a.tfl)).padStart(3,'0'))}else if(k=='chk'){const f=nearFix(a);full='Kyiv Radar, '+cs+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}else if(k=='chk2'){const f=nearFix(a);full='Kyiv Radar, '+cs+', again'+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}
  else return;
  if(!full)full=t+', '+cs;
  if(!a.vc){const vs=vcs();a.vc={v:vs.length?vs[Math.random()*vs.length|0]:null,p:.6+Math.random()*.9,r:.9+Math.random()*.25}}
@@ -477,7 +492,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 00:50';window.BUILD=BUILD;
+const BUILD='2026-12-05 01:10';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
