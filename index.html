@@ -193,7 +193,7 @@ function secOf(a){for(const q of SECS)if(inPoly(a.x,a.y,q.q))return q.n;return n
 populate(36);
 function step(a,dt){let th=a.tg;
  if(th==null&&a.rt&&a.i<a.rt.length){const f=FX[a.rt[a.i]],dx=f[0]-a.x,dy=f[1]-a.y;th=(Math.atan2(dx,dy)*180/Math.PI+360)%360;if(Math.hypot(dx,dy)<2.5)a.i++}
- if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
+ if(a.orb){a.h=(a.h+a.orb.d*1.5*dt+360)%360;a.orb.rem-=1.5*dt;if(a.orb.rem<=0)a.orb=null}else if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
  {const tg=a.tgs??natSpd(a);a.gs+=Math.max(-2*dt,Math.min(2*dt,tg-a.gs))}
  const dl=a.tfl-a.fl,vr=(a.vs||a.vsAuto||((PRF[a.tp]||PRF['B738/M'])[a.tfl>a.fl?'roc':'rod']))/6000;a.fl+=Math.max(-vr*dt,Math.min(vr*dt,dl));
  if(a.dep&&!a.afiz&&!a.ra&&!a.askRet&&!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)||pip(a.x,a.y,UAR))))a.tfl=a.cfl;
@@ -202,9 +202,9 @@ function step(a,dt){let th=a.tg;
 
 /* ===== Прогноз конфліктів (червона точка) + STCA (за 60 с) ===== */
 const CONF=new Set();let cfT=0;
-function traj(a,N,dt){let x=a.x,y=a.y,h=a.h,fl=a.fl,i=a.i;const o=[[x,y,fl]];const prf=PRF[a.tp]||PRF['B738/M'];const vr=(a.vs||a.vsAuto||prf[a.tfl>a.fl?'roc':'rod']||2000)/6000;const v=(a.gs||300)/3600*dt;
+function traj(a,N,dt){let x=a.x,y=a.y,h=a.h,fl=a.fl,i=a.i,orem=a.orb?a.orb.rem:0,odir=a.orb?a.orb.d:0;const o=[[x,y,fl]];const prf=PRF[a.tp]||PRF['B738/M'];const vr=(a.vs||a.vsAuto||prf[a.tfl>a.fl?'roc':'rod']||2000)/6000;const v=(a.gs||300)/3600*dt;
  for(let k=0;k<N;k++){let th=a.tg;if(th==null&&a.rt&&i<a.rt.length){const f=FX[a.rt[i]];if(f){const dx=f[0]-x,dy=f[1]-y;th=(Math.atan2(dx,dy)*180/Math.PI+360)%360;if(Math.hypot(dx,dy)<2.5)i++}}
-  if(th!=null){const d=((th-h+540)%360)-180;h=(h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
+  if(orem>0){h=(h+odir*1.5*dt+360)%360;orem-=1.5*dt}else if(th!=null){const d=((th-h+540)%360)-180;h=(h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
   fl+=Math.max(-vr*dt,Math.min(vr*dt,a.tfl-fl));const r=h*Math.PI/180;x+=Math.sin(r)*v;y+=Math.cos(r)*v;o.push([x,y,fl])}return o}
 function conflictStep(){const n=performance.now();if(n-cfT<400)return;cfT=n;STCA.clear();CONF.clear();
  const rel=a=>!SEC||a.own||inPoly(a.x,a.y,SEC.q);const L=A.filter(a=>!a.land&&rel(a));const DT=5,N=120;const TR=L.map(a=>traj(a,N,DT));A.forEach(a=>{a.cp=null});const INF=TR.map(P=>P.map(q=>pip(q[0],q[1],UAR)));
@@ -310,11 +310,12 @@ $('hx').onclick=e=>{e.preventDefault();$('help').style.display='none'};
 $('cmd').onkeydown=e=>{if(e.key!=='Enter')return;const t=e.target.value.trim().toUpperCase().split(/\s+/);e.target.value='';
  let a=hook;if(t.length&&A.find(x=>x.cs==t[0])){a=A.find(x=>x.cs==t[0]);hook=a;t.shift()}if(!a)return;
  for(let i=0;i<t.length;i++){const c=t[i];let m;
-  if(m=c.match(/^H(\d{3})$/)){say(a,'hdg',+m[1]%360);a.tg=+m[1]%360}
+  if(m=c.match(/^H(\d{3})$/)){say(a,'hdg',+m[1]%360);a.tg=+m[1]%360;a.orb=null}
+  else if(m=c.match(/^O([LR])(\d)?$/)){const n=+(m[2]||1)||1,d=m[1]=='L'?-1:1;say(a,'orb',{d,n});a.orb={d,rem:360*n}}
   else if(m=c.match(/^F(\d{2,3})$/)){say(a,'cfl',+m[1]);a.askRet=null;a.tfl=+m[1];if(window.__vc){a.vflag=true}else{a.vflag=false;a.afl=+m[1]}}
   else if(m=c.match(/^V(\d{3,4})$/)){const v=Math.max(100,Math.min(8000,+m[1]));say(a,'vs',v);a.vs=v}
   else if(m=c.match(/^S(\d{3})$/)){say(a,'spd',+m[1]);a.tgs=+m[1]}else if(m=c.match(/^M\.?(\d{2})$/)){say(a,'spdM',+m[1]/100);a.tgs=+m[1]/100*snd(a.fl)}
-  else if(c==='RTE'){addRoute(a,'='+t.slice(i+1).join(' '));break}else if((c==='ADD'||c==='DEL')&&t[i+1]){const n=t[++i];c==='ADD'?addPt(a,n):delPt(a,n)}else if(c==='D'&&FX[t[i+1]]){const n=t[++i];say(a,'dct',n);const ix=a.rt.indexOf(n);a.tg=null;if(ix>=0)a.i=ix;else{a.rt=[n].concat(a.rt.slice(a.i));a.i=0}}}}
+  else if(c==='RTE'){addRoute(a,'='+t.slice(i+1).join(' '));break}else if((c==='ADD'||c==='DEL')&&t[i+1]){const n=t[++i];c==='ADD'?addPt(a,n):delPt(a,n)}else if(c==='D'&&FX[t[i+1]]){const n=t[++i];a.orb=null;say(a,'dct',n);const ix=a.rt.indexOf(n);a.tg=null;if(ix>=0)a.i=ix;else{a.rt=[n].concat(a.rt.slice(a.i));a.i=0}}}}
 
 const TEL={SXS:'Sunexpress',PGT:'Sunturk',FIN:'Finnair',SAS:'Scandinavian',BTI:'Air Baltic',BAW:'Speedbird',AUA:'Austrian',CSA:'Csa',BEL:'Beeline',AZA:'Alitalia',AEE:'Aegean',ROT:'Tarom',KZR:'Astanaline',UZB:'Uzbek',AZE:'Azal',UGE:'Georgian',BRU:'Belavia',ELL:'Estonian',AUI:'Ukraine International',THY:'Turkish',WZZ:'Wizz Air',RYR:'Ryanair',LOT:'Lot',DLH:'Lufthansa',KLM:'KLM',AFR:'Air France',ELY:'El Al',PGT:'Sunturk'},DGW=['zero','one','two','three','four','five','six','seven','eight','niner'];
 const dg=x=>String(x).split('').map(c=>c=='.'?'decimal':DGW[+c]??c).join(' ');
@@ -327,6 +328,7 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  if(k=='cfl')t=(v>a.fl+.5?'Climb':v<a.fl-.5?'Descend':'Maintain')+' flight level '+dg(String(v).padStart(3,'0'));
  else if(k=='spd')t='Speed '+dg(v)+' knots';else if(k=='spdM')t='Speed Mach decimal '+dg(String(Math.round(v*100)).padStart(2,'0'));
  else if(k=='hdg')t='Heading '+dg(String(v).padStart(3,'0'));
+ else if(k=='orb')t='Orbit '+(v.d<0?'left':'right')+(v.n>1?', '+WD[v.n]+' times':'');
  else if(k=='vs')t='Rate of '+(a.tfl<a.fl?'descent ':'climb ')+ftW(v)+' feet per minute';
  else if(k=='dct')t='Direct '+((String(v).length==4&&AP[v])?nato(v):String(v).toLowerCase());else if(k=='tcc')t='TCAS climb';else if(k=='tcd')t='TCAS descent';else if(k=='tce')t='Clear of conflict'+(v?', request flight level '+dg(String(v).padStart(3,'0')):'');
  else if(k=='hk'){const m=String(v).match(/^→ (.+?)(?: (\d{3}\.\d{3}))?(?: \(.+\))?$/);if(!m)return;t='Contact '+m[1]+(m[2]?' '+dg(m[2]):'')}
@@ -455,6 +457,7 @@ function parse(text,own){const T=toks(text);let found=null;
   else if(w=='turn'||w=='left'||w=='right'){let j=i,dir=0;if(R[j]=='turn')j++;if(R[j]=='left'||R[j]=='write'||R[j]=='right'){dir=R[j]=='left'?-1:1;j++}else{continue}
    if(R[j]=='by')j++;if(R[j]=='heading'||R[j]=='to')continue;const d=digs(R,j);if(d.s&&d.s.length<=3&&+d.s>0&&+d.s<=360){const base=Math.round(a.tg!=null?a.tg:a.h);out.push('H'+String((((base+dir*+d.s)%360)+360)%360||360).padStart(3,'0'));i=j+d.n-1}}
   else if(w=='rate'||(w=='vertical'&&R[i+1]=='speed')){let j=i+1;if(R[j]=='speed')j++;if(R[j]=='of')j++;while(['descent','climb','descend','decent'].includes(R[j])||R[j]=='to')j++;const d=digs(R,j);if(d.s){let n=d.n,v=+d.s;if(R[j+n]=='thousand'){n++;const d2=digs(R,j+n);v=v*1000;if(d2.s){v+=+d2.s;n+=d2.n}}if(v>=100&&v<=8000){out.push('V'+Math.round(v/100)*100);i=j+n-1}}}
+  else if(w=='orbit'||w=='orbits'||(w=='or'&&R[i+1]=='bit')){let j=i+(w=='or'?2:1),dir=0;if(R[j]=='left'){dir=-1;j++}else if(R[j]=='right'||R[j]=='write'){dir=1;j++}if(!dir)continue;let n=1;if(R[j]=='for'&&isNum(R[j+1]))j++;if(R[j]=='once'){j++}else if(R[j]=='twice'){n=2;j++}else{const d=digs(R,j);if(d.s&&+d.s>=1&&+d.s<=9){n=+d.s;j+=d.n}}if(R[j]=='times'||R[j]=='time')j++;out.push('O'+(dir<0?'L':'R')+n);i=j-1}
   else if(w=='mach'){let j=i+1;while(R[j]=='point'||R[j]=='decimal'||R[j]=='0'||R[j]=='zero')j++;const d=digs(R,j);if(d.s.length>=2){out.push('M.'+d.s.slice(0,2));i=j+d.n-1}}
   else if(w=='speed'||w=='reduce'||w=='increase'){let j=i+1;if(R[j]=='to')j++;if(R[j]=='mach'){continue}const d=digs(R,j);if(d.s.length==3){out.push('S'+d.s);i=j+d.n-1}}
   else if(w=='level'||((w=='climb'||w=='descend'||w=='maintain')&&R[i+1]!='level'&&R[i+1]!='flight')){let j=i+1;if(R[j]=='to'||R[j]=='and')j++;if(R[j]=='maintain')j++;if(R[j]=='flight')j++;if(R[j]=='level')j++;const d=digs(R,j);if(d.s.length>=2&&d.s.length<=3){out.push('F'+d.s);i=j+d.n-1}}
@@ -506,7 +509,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 04:05';window.BUILD=BUILD;
+const BUILD='2026-12-05 04:25';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
