@@ -400,7 +400,7 @@ const tt=document.createElement('div');tt.style.cssText='position:absolute;left:
 function toast(h,ms){tt.innerHTML=h;tt.style.display='block';clearTimeout(tm);if(ms)tm=setTimeout(()=>tt.style.display='none',ms)}
 function handle(alts){let last=null;for(const t of alts){const r=parse(t);last=r.err?(last||{r,t}):{r,t};if(!r.err){hook=r.a;$('cmd').value=r.cmd;$('cmd').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));toast('🎤 «'+esc(t)+'»<br><b style="color:#4fd1a5">→ '+esc(r.cmd)+'</b>',4000);return}}
  toast('🎤 «'+esc(alts[0])+'»<br><b style="color:#ff7a7a">'+esc(last.r.err||'?')+'</b>',4000)}
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false,dic=null,buf='',useDic=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false,dic=null,buf='',useDic=false,noPh=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bm=document.createElement('button');bm.className='b';bm.textContent='🎤 PTT';bm.title='Утримуйте (або клавіша `) і говоріть англійською: «Kilo Lima Mike three five five, heading two seven zero, descend flight level three three zero, direct KOKUM»';
 try{if(window.claude&&claude.use)claude.use('dictation').then(d=>{if(!d)return;dic=d;d.onFinal(e=>{buf+=e.text});d.onPartial(e=>{if(e.text)toast('🎤 '+esc(e.text))});d.onState(e=>{if(useDic){on=e.state!='idle';bm.classList.toggle('on',on)}})}).catch(()=>{})}catch(e){}
@@ -411,9 +411,9 @@ function micHelp(code){const fileP=location.protocol=='file:';const base='Мік
 function startDic(){if(!dic){micHelp('немає розпізнавання');return}useDic=true;buf='';dic.start({language:'en'}).catch(e=>toast('Мікрофон: '+esc(e&&e.code||e),3000));toast('🎤 слухаю (Claude)…')}
 function start(){buf='';if(useDic||!SR){startDic();return}if(on)return;
  rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=4;rec.continuous=false;
- try{if(window.SpeechRecognitionPhrase&&'phrases' in rec)rec.phrases=hintPhrases().map(t=>new SpeechRecognitionPhrase(t,6))}catch(e){}
+ try{if(!noPh&&window.SpeechRecognitionPhrase&&'phrases' in rec)rec.phrases=hintPhrases().map(t=>new SpeechRecognitionPhrase(t,6))}catch(e){}
  rec.onresult=ev=>handle([...ev.results[0]].map(x=>x.transcript));
- rec.onerror=e=>{on=false;bm.classList.remove('on');if(e.error=='not-allowed'||e.error=='service-not-allowed'){if(dic){useDic=true;toast('Chrome-розпізнавання заблоковане в цьому вікні, перемикаюсь на Claude. Натисніть ще раз.',4000)}else micHelp(e.error)}else if(e.error!='no-speech'&&e.error!='aborted')toast('Мікрофон: '+esc(e.error),3000)};
+ rec.onerror=e=>{on=false;bm.classList.remove('on');if(e.error=='phrases-not-supported'||e.error=='language-not-supported'&&!noPh){noPh=true;setTimeout(start,50);return}if(e.error=='not-allowed'||e.error=='service-not-allowed'){if(dic){useDic=true;toast('Chrome-розпізнавання заблоковане в цьому вікні, перемикаюсь на Claude. Натисніть ще раз.',4000)}else micHelp(e.error)}else if(e.error!='no-speech'&&e.error!='aborted')toast('Мікрофон: '+esc(e.error),3000)};
  rec.onend=()=>{on=false;bm.classList.remove('on');if(tt.textContent.includes('слухаю'))tt.style.display='none'};
  try{rec.start();on=true;bm.classList.add('on');toast('🎤 слухаю (Chrome/Edge)…')}catch(e){}}
 async function stop(){if(useDic&&dic){if(!dic.active())return;try{await dic.stop()}catch(e){}const t=buf.trim();buf='';if(t)handle([t]);else toast('Нічого не почуто',2500);return}if(rec&&on)try{rec.stop()}catch(e){}}
