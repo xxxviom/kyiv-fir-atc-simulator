@@ -310,7 +310,12 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else return;
  if(!full)full=t+', '+cs;
  if(!a.vc){const vs=vcs();a.vc={v:vs.length?vs[Math.random()*vs.length|0]:null,p:.6+Math.random()*.9,r:.9+Math.random()*.25}}
- const u=new SpeechSynthesisUtterance(full);u.lang='en-GB';if(a.vc.v){u.voice=a.vc.v;u.lang=a.vc.v.lang}u.pitch=a.vc.p;u.rate=a.vc.r;setTimeout(()=>{if(!window.PTT)speechSynthesis.speak(u)},700+Math.random()*900)}
+ const u=new SpeechSynthesisUtterance(full);u.lang='en-GB';if(a.vc.v){u.voice=a.vc.v;u.lang=a.vc.v.lang}u.pitch=a.vc.p;u.rate=a.vc.r;const pri=(k=='tcc'||k=='tcd'||k=='tce');
+ const go=()=>{if(window.PTT){setTimeout(go,300);return}
+  if(!pri&&window.PRI>0){setTimeout(go,400);return}
+  if(pri){if(!(window.PRI>0))speechSynthesis.cancel();window.PRI=(window.PRI||0)+1;let d=0;const fin=()=>{if(!d){d=1;window.PRI=Math.max(0,window.PRI-1)}};u.onend=fin;u.onerror=fin;setTimeout(fin,9000);u.rate=Math.min(1.35,(u.rate||1)*1.15)}
+  speechSynthesis.speak(u)};
+ setTimeout(go,pri?100:700+Math.random()*900)}
 const sp=document.createElement('div');sp.style.cssText='position:absolute;left:8px;bottom:54px;background:rgba(52,78,140,.96);border:1px solid #9fb0d8;padding:6px;display:none;z-index:8;width:230px';
 sp.innerHTML='<b>СЕКТОР</b><br><select id="ss" style="width:100%"></select><br>ПС/год через сектор: <b id="fv">35</b><input id="fl" type="range" min="5" max="120" value="35" style="width:100%"><div id="sx" style="color:#ffd24a"></div><div style="font-size:11px">Клік на позивний: прийом/передача. Темно-зелений — не на зв\'язку, яскраво-зелений позивний — борт викликає (прийміть), білий — на зв\'язку, бірюзовий — передано.</div>';document.body.appendChild(sp);
 const ss=sp.querySelector('#ss');ss.innerHTML='<option value="">— усі (без секторів) —</option>'+SECG.map(q=>'<option>'+q.n+'</option>').join('');
