@@ -184,12 +184,12 @@ function traj(a,N,dt){let x=a.x,y=a.y,h=a.h,fl=a.fl,i=a.i;const o=[[x,y,fl]];con
   if(th!=null){const d=((th-h+540)%360)-180;h=(h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
   fl+=Math.max(-vr*dt,Math.min(vr*dt,a.tfl-fl));const r=h*Math.PI/180;x+=Math.sin(r)*v;y+=Math.cos(r)*v;o.push([x,y,fl])}return o}
 function conflictStep(){const n=performance.now();if(n-cfT<400)return;cfT=n;STCA.clear();CONF.clear();
- const rel=a=>!SEC||a.own||inPoly(a.x,a.y,SEC.q);const L=A.filter(a=>!a.land&&rel(a));const DT=5,N=120;const TR=L.map(a=>traj(a,N,DT));
+ const rel=a=>!SEC||a.own||inPoly(a.x,a.y,SEC.q);const L=A.filter(a=>!a.land&&rel(a));const DT=5,N=120;const TR=L.map(a=>traj(a,N,DT));A.forEach(a=>{a.cp=null});
  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const P=TR[i],Q=TR[j];let tv=-1;
   for(let k=0;k<=N;k++){if(Math.abs(P[k][2]-Q[k][2])<10&&Math.hypot(P[k][0]-Q[k][0],P[k][1]-Q[k][1])<5){tv=k*DT;break}}
-  if(tv>=0){CONF.add(L[i].cs);CONF.add(L[j].cs);if(tv<=60){STCA.add(L[i].cs);STCA.add(L[j].cs)}}}
+  if(tv>=0){CONF.add(L[i].cs);CONF.add(L[j].cs);if(tv<=60){STCA.add(L[i].cs);STCA.add(L[j].cs)}const k0=tv/DT;for(const[ac,tr]of[[L[i],P],[L[j],Q]])if(!ac.cp||tv<ac.cp.tv)ac.cp={tv,path:tr.slice(k0,k0+13)}}}
  for(const a of A)if(a.ra){STCA.add(a.cs);CONF.add(a.cs)}
- for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const p=A[i],q=A[j];if(!p.land&&!q.land&&Math.abs(p.fl-q.fl)<10&&Math.hypot(p.x-q.x,p.y-q.y)<5){STCA.add(p.cs);STCA.add(q.cs);CONF.add(p.cs);CONF.add(q.cs)}}}
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const p=A[i],q=A[j];if(!p.land&&!q.land&&Math.abs(p.fl-q.fl)<10&&Math.hypot(p.x-q.x,p.y-q.y)<5){STCA.add(p.cs);STCA.add(q.cs);CONF.add(p.cs);CONF.add(q.cs);for(const ac of[p,q])if(!ac.cp||ac.cp.tv>0)ac.cp={tv:0,path:traj(ac,12,5)}}}}
 let actx=null;function beepInit(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state=='suspended')actx.resume()}
 addEventListener('pointerdown',beepInit);addEventListener('keydown',beepInit);
 function stcaBeeps(){if(!actx||actx.state!='running')return;const t0=actx.currentTime;for(let k=0;k<3;k++){const o=actx.createOscillator(),gn=actx.createGain();o.type='square';o.frequency.value=1000;gn.gain.setValueAtTime(0,t0+k*.2);gn.gain.linearRampToValueAtTime(.12,t0+k*.2+.01);gn.gain.setValueAtTime(.12,t0+k*.2+.1);gn.gain.linearRampToValueAtTime(0,t0+k*.2+.12);o.connect(gn);gn.connect(actx.destination);o.start(t0+k*.2);o.stop(t0+k*.2+.13)}}
@@ -247,7 +247,7 @@ const $=id=>document.getElementById(id);
 let lbd=null,MS=[],mpend=null,mmsg='',mmsT=0;cv.oncontextmenu=e=>e.preventDefault();addEventListener('mouseup',e=>{if(e.button==2)msEnd();if(e.button==1)lbd=null});
 const STAV={};
 function drawStars(){g.font='bold 11px DejaVu Sans Mono';const seen=new Set();for(const ap in STARS)for(const rw in STARS[ap]){if(!STAV[ap+rw])continue;STARS[ap][rw].forEach(st=>{g.strokeStyle='#7fffd4';g.lineWidth=1.3;g.beginPath();st.pts.forEach((q,i)=>i?g.lineTo(sx(q[0]),sy(q[1])):g.moveTo(sx(q[0]),sy(q[1])));g.stroke();g.fillStyle='#7fffd4';st.pts.forEach((q,i)=>{const n=st.names[i];if(!n||seen.has(n))return;seen.add(n);g.strokeRect(sx(q[0])-3,sy(q[1])-3,6,6);placeLab(n,sx(q[0]),sy(q[1]))});g.fillStyle='#ffd166';g.fillText(st.name,sx(st.pts[0][0])-18,sy(st.pts[0][1])-10)});const R=RWY[ap][rw],t=ll2(...R.t);g.fillStyle='#fff';g.fillRect(sx(t[0])-2,sy(t[1])-2,4,4);g.fillText(ap+' '+rw,sx(t[0])+6,sy(t[1])-4)}}
-function drawRH(){A.forEach(a=>{if(!a.showRt||!a.rt)return;g.strokeStyle='#ffd24a';g.lineWidth=1.6;g.beginPath();g.moveTo(sx(a.x),sy(a.y));for(let i=a.i;i<a.rt.length;i++){const p=FX[a.rt[i]];g.lineTo(sx(p[0]),sy(p[1]))}g.stroke();g.fillStyle='#ffe58a';g.font='bold 11px DejaVu Sans Mono';for(let i=a.i;i<a.rt.length;i++){const n=a.rt[i],nm=n[0]=='~'?(a.rlm&&a.rlm[n]):n;if(!nm)continue;const p=FX[n];g.beginPath();g.arc(sx(p[0]),sy(p[1]),3,0,7);g.fill();g.fillText(nm,sx(p[0])+6,sy(p[1])-5)}})}
+function drawRH(){A.forEach(a=>{if(!a.showRt||!a.rt)return;g.strokeStyle='#ffd24a';g.lineWidth=1.6;g.beginPath();g.moveTo(sx(a.x),sy(a.y));for(let i=a.i;i<a.rt.length;i++){const p=FX[a.rt[i]];g.lineTo(sx(p[0]),sy(p[1]))}g.stroke();if(a.cp&&a.cp.path.length>1){g.strokeStyle='#ff2020';g.lineWidth=3.5;g.beginPath();a.cp.path.forEach((q,k)=>{k?g.lineTo(sx(q[0]),sy(q[1])):g.moveTo(sx(q[0]),sy(q[1]))});g.stroke()}g.fillStyle='#ffe58a';g.font='bold 11px DejaVu Sans Mono';for(let i=a.i;i<a.rt.length;i++){const n=a.rt[i],nm=n[0]=='~'?(a.rlm&&a.rlm[n]):n;if(!nm)continue;const p=FX[n];g.beginPath();g.arc(sx(p[0]),sy(p[1]),3,0,7);g.fill();g.fillText(nm,sx(p[0])+6,sy(p[1])-5)}})}
 function pk(px,py){let b=null,bd=TCH?28:14;A.forEach(a=>{const d=Math.hypot(sx(a.px??a.x)-px,sy(a.py??a.y)-py);if(d<bd){bd=d;b=a}});return b?{ac:b.cs}:{x:(px-W/2-ox)/sc,y:(H/2+oy-py)/sc}}
 function rp(p){if(p.ac){const a=A.find(q=>q.cs==p.ac);return a?[a.px??a.x,a.py??a.y]:null}return[p.x,p.y]}
 function segd(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-x1-t*dx,py-y1-t*dy)}
@@ -477,7 +477,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 00:12';window.BUILD=BUILD;
+const BUILD='2026-12-05 00:25';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
