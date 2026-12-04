@@ -333,12 +333,16 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else return;
  if(!full)full=t+', '+cs;
  if(!a.vc){const vs=vcs();a.vc={v:vs.length?vs[Math.random()*vs.length|0]:null,p:.6+Math.random()*.9,r:.9+Math.random()*.25}}
- const u=new SpeechSynthesisUtterance(full);u.lang='en-GB';if(a.vc.v){u.voice=a.vc.v;u.lang=a.vc.v.lang}u.pitch=a.vc.p;u.rate=a.vc.r;const pri=(k=='tcc'||k=='tcd'||k=='tce');
- const go=()=>{if(window.PTT){setTimeout(go,300);return}
-  if(!pri&&window.PRI>0){setTimeout(go,400);return}
-  if(pri){if(!(window.PRI>0))speechSynthesis.cancel();window.PRI=(window.PRI||0)+1;let d=0;const fin=()=>{if(!d){d=1;window.PRI=Math.max(0,window.PRI-1)}};u.onend=fin;u.onerror=fin;setTimeout(fin,9000);u.rate=Math.min(1.35,(u.rate||1)*1.15)}
-  speechSynthesis.speak(u)};
- setTimeout(go,pri?100:700+Math.random()*900)}
+ const u=new SpeechSynthesisUtterance(full);u.lang='en-GB';if(a.vc.v){u.voice=a.vc.v;u.lang=a.vc.v.lang}u.pitch=a.vc.p;u.rate=a.vc.r;const pri=(k=='tcc'||k=='tcd'||k=='tce');if(pri)u.rate=Math.min(1.35,(u.rate||1)*1.15);
+ const SQ=window.SQ=window.SQ||[];const it={u,a,k,pri,t:performance.now()+(pri?100:700+Math.random()*900)};
+ if(k=='chk'||k=='chk2'){for(let q=SQ.length-1;q>=0;q--)if(SQ[q].a===a&&(SQ[q].k=='chk'||SQ[q].k=='chk2'))SQ.splice(q,1)}
+ if(pri){SQ.unshift(it);if(window.__cur&&!window.__cur.pri){try{speechSynthesis.cancel()}catch(e){}}}else SQ.push(it);
+ setTimeout(pumpSay,pri?100:700)}
+function pumpSay(){if(window.PTT){setTimeout(pumpSay,300);return}if(window.__cur)return;
+ let SQ=window.SQ=(window.SQ||[]).filter(it=>!((it.k=='chk'||it.k=='chk2')&&(it.a.own||it.a.xfer||it.a.land||!A.includes(it.a))));
+ const now=performance.now(),idx=SQ.findIndex(it=>it.t<=now);if(idx<0){if(SQ.length)setTimeout(pumpSay,200);return}
+ const it=SQ.splice(idx,1)[0];window.__cur=it;let d=0;const fin=()=>{if(d)return;d=1;if(window.__cur===it)window.__cur=null;setTimeout(pumpSay,150)};
+ it.u.onend=fin;it.u.onerror=fin;setTimeout(fin,12000);try{speechSynthesis.speak(it.u)}catch(e){fin()}}
 const sp=document.createElement('div');sp.style.cssText='position:absolute;left:8px;bottom:54px;background:rgba(52,78,140,.96);border:1px solid #9fb0d8;padding:6px;display:none;z-index:8;width:230px';
 sp.innerHTML='<b>СЕКТОР</b><br><select id="ss" style="width:100%"></select><br>ПС/год через сектор: <b id="fv">35</b><input id="fl" type="range" min="5" max="120" value="35" style="width:100%"><div id="sx" style="color:#ffd24a"></div><div style="font-size:11px">Клік на позивний: прийом/передача. Темно-зелений — не на зв\'язку, яскраво-зелений позивний — борт викликає (прийміть), білий — на зв\'язку, бірюзовий — передано.</div>';document.body.appendChild(sp);
 const ss=sp.querySelector('#ss');ss.innerHTML='<option value="">— усі (без секторів) —</option>'+SECG.map(q=>'<option>'+q.n+'</option>').join('');
@@ -500,7 +504,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 03:00';window.BUILD=BUILD;
+const BUILD='2026-12-05 03:10';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
