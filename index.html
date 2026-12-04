@@ -126,7 +126,13 @@ function spawnDep(){let x=Math.random(),ap='UKBB';for(const[q,w]of DEPW){if(x<w)
  const cs=(AIRL[ap]||od[3]||'UKR')+(100+Math.random()*899|0);
  const a={cs,tp,x:f[0],y:f[1],h:brgOf(f,n),gs:200,fl:18,tfl:cfl,rt:r,i:1,k:'U',tg:null,tgs:null,dest:null,dep:ap,adst:od[1],cfl,own:false,hist:[]};
  a.eIdx=null;a.eFL=null;a.rlm=null;a.gs=natSpd(a);a.fpl={dep:ap,dst:od[1],sp:'N0'+String(Math.round(a.gs)).padStart(3,'0')+'F'+cfl,rt:fplRoute(p,null),star:null};
- snap(a);A.push(a);return a}
+ snap(a);if(!entryClear(a))return null;A.push(a);return a}
+
+/* Планування інтервалів на вході: поза FIR 10 NM, перші 90 с після входу в FIR 5 NM (або інші ешелони) */
+function entryClear(a){const DT=5;let ke=0;if(!pip(a.x,a.y,UAR)){const T0=traj(a,120,DT);ke=-1;for(let k=0;k<T0.length;k++)if(pip(T0[k][0],T0[k][1],UAR)){ke=k;break}if(ke<0)ke=60}
+ const kend=Math.min(120,ke+18),Ta=traj(a,kend,DT),ia=Ta.map(q=>pip(q[0],q[1],UAR));
+ for(const b of A){if(b===a||b.land)continue;const Tb=traj(b,kend,DT);
+  for(let k=0;k<=kend;k++){if(Math.abs(Ta[k][2]-Tb[k][2])>=10)continue;const lim=(ia[k]&&pip(Tb[k][0],Tb[k][1],UAR))?5:10;if(Math.hypot(Ta[k][0]-Tb[k][0],Ta[k][1]-Tb[k][1])<lim)return false}}return true}
 function spawn(){if(!window.noDep&&Math.random()<(SEC?.3:.15)){const d=spawnDep();if(d)return d}const pool=SEC?rk.filter(crosses):rk;if(!pool.length)return;let k=pool[Math.random()*pool.length|0],r=NAV.r[k].slice(),dest=null,star=null;
  const arr=Math.random()<.4?mkArr():null;let ce=r.length-1;if(arr){r=arr.r;k=arr.k;dest=arr.ap;star=arr.star;ce=arr.ce}else if(Math.random()<.5)r.reverse();ce=r.length>ce?ce:r.length-1;if(!arr)ce=r.length-1;
  if(r.length<2)return;const f=FX[r[0]],n=FX[r[1]],brg=brgOf(f,FX[r[Math.max(1,ce)]]);
@@ -134,7 +140,7 @@ function spawn(){if(!window.noDep&&Math.random()<(SEC?.3:.15)){const d=spawnDep(
  const cs=(od[3]||AIRL[dep]||'UKR')+(100+Math.random()*899|0);
  const a={cs,tp,x:f[0],y:f[1],h:brgOf(f,n),gs:300,fl,tfl:fl,rt:r,i:1,k,tg:null,tgs:null,dest,own:false,hist:[]};
  a.eIdx=arr?arr.eIdx:null;a.eFL=arr?arr.eFL:null;a.rlm=arr?arr.lm:null;a.gs=natSpd(a);a.fpl={dep,dst,sp:'N0'+String(Math.round(a.gs)).padStart(3,'0')+'F'+fl,rt:fplRoute(r,star),star};if(SEC){const de=entryDist(a);if(de==null)return;placeAt(a,Math.max(0,de-a.gs*(TEMIN+Math.random()*(TEMAX-TEMIN))/3600));if(a.dest){a.fl=a.tfl=startFL(a);a.gs=natSpd(a)}}
- snap(a);A.push(a);if(SEC&&(inPoly(a.x,a.y,SEC.q)||!(etaEnter(a)>=TEMIN-30)||!isFinite(etaEnter(a))||!safeEntry(a))){A.pop();return}return a}
+ snap(a);if(!entryClear(a))return;A.push(a);if(SEC&&(inPoly(a.x,a.y,SEC.q)||!(etaEnter(a)>=TEMIN-30)||!isFinite(etaEnter(a))||!safeEntry(a))){A.pop();return}return a}
 function populate(n){A=[];window.noDep=true;try{populate0(n)}finally{window.noDep=false}}
 function populate0(n){A=[];if(SEC){TEMIN=125;TEMAX=300;let t=0;while(A.length<n&&t++<n*30)spawn();A.forEach(a=>{a.sec=secOf(a);a.own=false;a.hist=[];a.px=null;snap(a)});TEMIN=150;TEMAX=420;return}let t=0;while(A.length<n&&t++<n*6){const a=spawn();if(!a)continue;let ix=Math.random()*(a.rt.length-1)|0,u=Math.random();if(SEC&&Math.random()<.7){const pt=[];for(let i=0;i<a.rt.length-1;i++){const p=FX[a.rt[i]],q=FX[a.rt[i+1]],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/4);for(let j=0;j<n;j++){if(inPoly(p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n,SEC.q))pt.push([i,j/n])}}if(pt.length){const c=pt[Math.random()*pt.length|0];ix=c[0];u=c[1]}}const f=FX[a.rt[ix]],q=FX[a.rt[ix+1]];a.i=ix+1;a.x=f[0]+(q[0]-f[0])*u;a.y=f[1]+(q[1]-f[1])*u;a.h=(Math.atan2(q[0]-f[0],q[1]-f[1])*180/Math.PI+360)%360;if(a.dest){const f0=startFL(a);a.fl=a.tfl=f0;a.gs=natSpd(a)}a.hist=[];a.px=null;snap(a);a.sec=secOf(a);a.own=false;if(SEC){const te=etaEnter(a);if(inPoly(a.x,a.y,SEC.q)||!(te>=120)||!isFinite(te)||!safeEntry(a)){A.pop();continue}}}}
 
@@ -214,7 +220,7 @@ function loop(now){const dt=Math.min((now-last)/1000,.2)*(paused?0:spd);last=now
  if(dt>0){A.forEach(a=>step(a,dt));swt+=dt;while(swt>=5){swt-=5;A.forEach(snap)}A.forEach(a=>{a.sec=secOf(a);if(SEC){const inn=inPoly(a.x,a.y,SEC.q);if(inn)a.seen=true;if(!inn&&a.seen&&dpoly(a.x,a.y,SEC.q)>60)a.land=1;if(inn&&!a.in){a.in=true;ENT.push(T)}
    if(!inn&&a.in&&dpoly(a.x,a.y,SEC.q)>3){a.in=false;if(a.own){a.own=false;mmsg='Не передано: '+a.cs}a.xfer=false}
    if(window.PTT){}else if((!inn||a.dep)&&!a.own&&!a.called&&!a.xfer&&(a.dep?inn||etaSec(a)<=60:etaSec(a)<=60)){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
-  nsp+=dt;if(nsp>(SEC?3600/FLOW:14)&&A.length<90&&(!SEC||A.filter(a=>a.own||inPoly(a.x,a.y,SEC.q)||etaEnter(a)<2400).length<15)){nsp=0;spawn()}
+  nsp+=dt;if(nsp>(SEC?3600/FLOW:14)&&A.length<90&&(!SEC||A.filter(a=>a.own||inPoly(a.x,a.y,SEC.q)||etaEnter(a)<2400).length<15)){nsp=0;if(!spawn())nsp=(SEC?3600/FLOW:14)*.7}
   conflictStep()}
  draw();requestAnimationFrame(loop)}
 const fm=n=>String(Math.round(n)).padStart(3,'0');
@@ -492,7 +498,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 01:25';window.BUILD=BUILD;
+const BUILD='2026-12-05 01:45';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
