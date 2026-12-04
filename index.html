@@ -184,14 +184,16 @@ function traj(a,N,dt){let x=a.x,y=a.y,h=a.h,fl=a.fl,i=a.i;const o=[[x,y,fl]];con
   if(th!=null){const d=((th-h+540)%360)-180;h=(h+Math.max(-3*dt,Math.min(3*dt,d))+360)%360}
   fl+=Math.max(-vr*dt,Math.min(vr*dt,a.tfl-fl));const r=h*Math.PI/180;x+=Math.sin(r)*v;y+=Math.cos(r)*v;o.push([x,y,fl])}return o}
 function conflictStep(){const n=performance.now();if(n-cfT<400)return;cfT=n;STCA.clear();CONF.clear();
- const rel=a=>!SEC||a.own||inPoly(a.x,a.y,SEC.q);const L=A.filter(a=>!a.land&&!a.ra&&rel(a));const DT=5,N=120;const TR=L.map(a=>traj(a,N,DT));
+ const rel=a=>!SEC||a.own||inPoly(a.x,a.y,SEC.q);const L=A.filter(a=>!a.land&&rel(a));const DT=5,N=120;const TR=L.map(a=>traj(a,N,DT));
  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const P=TR[i],Q=TR[j];let tv=-1;
   for(let k=0;k<=N;k++){if(Math.abs(P[k][2]-Q[k][2])<10&&Math.hypot(P[k][0]-Q[k][0],P[k][1]-Q[k][1])<5){tv=k*DT;break}}
-  if(tv>=0){CONF.add(L[i].cs);CONF.add(L[j].cs);if(tv<=60){STCA.add(L[i].cs);STCA.add(L[j].cs)}}}}
+  if(tv>=0){CONF.add(L[i].cs);CONF.add(L[j].cs);if(tv<=60){STCA.add(L[i].cs);STCA.add(L[j].cs)}}}
+ for(const a of A)if(a.ra){STCA.add(a.cs);CONF.add(a.cs)}
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const p=A[i],q=A[j];if(!p.land&&!q.land&&Math.abs(p.fl-q.fl)<10&&Math.hypot(p.x-q.x,p.y-q.y)<5){STCA.add(p.cs);STCA.add(q.cs);CONF.add(p.cs);CONF.add(q.cs)}}}
 let actx=null;function beepInit(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state=='suspended')actx.resume()}
 addEventListener('pointerdown',beepInit);addEventListener('keydown',beepInit);
 function stcaBeeps(){if(!actx||actx.state!='running')return;const t0=actx.currentTime;for(let k=0;k<3;k++){const o=actx.createOscillator(),gn=actx.createGain();o.type='square';o.frequency.value=1000;gn.gain.setValueAtTime(0,t0+k*.2);gn.gain.linearRampToValueAtTime(.12,t0+k*.2+.01);gn.gain.setValueAtTime(.12,t0+k*.2+.1);gn.gain.linearRampToValueAtTime(0,t0+k*.2+.12);o.connect(gn);gn.connect(actx.destination);o.start(t0+k*.2);o.stop(t0+k*.2+.13)}}
-setInterval(()=>{if(STCA.size&&!paused)stcaBeeps()},2000);
+setInterval(()=>{if(STCA.size&&!paused)stcaBeeps()},2000);setInterval(()=>{try{conflictStep()}catch(e){}},400);
 let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,.2)*(paused?0:spd);last=now;T+=dt;
  if(dt>0){A.forEach(a=>step(a,dt));swt+=dt;while(swt>=5){swt-=5;A.forEach(snap)}A.forEach(a=>{a.sec=secOf(a);if(SEC){const inn=inPoly(a.x,a.y,SEC.q);if(inn)a.seen=true;if(!inn&&a.seen&&dpoly(a.x,a.y,SEC.q)>60)a.land=1;if(inn&&!a.in){a.in=true;ENT.push(T)}
@@ -448,7 +450,7 @@ document.getElementById('bar').insertBefore(bm,document.getElementById('cmd'));
 /* ===== Захист сесії: автозбереження, відновлення, попередження при оновленні ===== */
 (()=>{
 const KEY='kyivfir_session_v1';let ready=false;
-const ser=()=>JSON.stringify({v:1,saved:Date.now(),sec:SEC&&SEC.n,FLOW,T,spd,paused,ENT,view:{sc,ox,oy},hook:hook&&hook.cs,A:A.filter(a=>!a.land)},(k,v)=>(k=='z'||k=='vc'||k=='z0')?undefined:v);
+const ser=()=>JSON.stringify({v:1,saved:Date.now(),sec:SEC&&SEC.n,FLOW,T,spd,paused,ENT,view:{sc,ox,oy},hook:hook&&hook.cs,A:A.filter(a=>!a.land)},(k,v)=>(k=='z'||k=='vc'||k=='z0'||k=='o')?undefined:v);
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.v==1&&s.sec&&Array.isArray(s.A)&&Date.now()-s.saved<6*3600e3?s:null}catch(e){return null}};
 const drop=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 const active=()=>!!SEC;
