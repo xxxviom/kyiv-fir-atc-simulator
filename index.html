@@ -312,6 +312,7 @@ $('cmd').onkeydown=e=>{if(e.key!=='Enter')return;const t=e.target.value.trim().t
  for(let i=0;i<t.length;i++){const c=t[i];let m;
   if(m=c.match(/^H(\d{3})$/)){say(a,'hdg',+m[1]%360);a.tg=+m[1]%360}
   else if(m=c.match(/^F(\d{2,3})$/)){say(a,'cfl',+m[1]);a.askRet=null;a.tfl=+m[1];if(window.__vc){a.vflag=true}else{a.vflag=false;a.afl=+m[1]}}
+  else if(m=c.match(/^V(\d{3,4})$/)){const v=Math.max(100,Math.min(8000,+m[1]));say(a,'vs',v);a.vs=v}
   else if(m=c.match(/^S(\d{3})$/)){say(a,'spd',+m[1]);a.tgs=+m[1]}else if(m=c.match(/^M\.?(\d{2})$/)){say(a,'spdM',+m[1]/100);a.tgs=+m[1]/100*snd(a.fl)}
   else if(c==='RTE'){addRoute(a,'='+t.slice(i+1).join(' '));break}else if((c==='ADD'||c==='DEL')&&t[i+1]){const n=t[++i];c==='ADD'?addPt(a,n):delPt(a,n)}else if(c==='D'&&FX[t[i+1]]){const n=t[++i];say(a,'dct',n);const ix=a.rt.indexOf(n);a.tg=null;if(ix>=0)a.i=ix;else{a.rt=[n].concat(a.rt.slice(a.i));a.i=0}}}}
 
@@ -453,6 +454,7 @@ function parse(text,own){const T=toks(text);let found=null;
   if(w=='heading'){if((R[i+1]=='to'||R[i+1]=='too')&&isNum(R[i+2]))R[i+1]='two';const d=digs(R,i+1);if(d.s&&d.s.length<=3){out.push('H'+d.s.padStart(3,'0'));i+=d.n}}
   else if(w=='turn'||w=='left'||w=='right'){let j=i,dir=0;if(R[j]=='turn')j++;if(R[j]=='left'||R[j]=='write'||R[j]=='right'){dir=R[j]=='left'?-1:1;j++}else{continue}
    if(R[j]=='by')j++;if(R[j]=='heading'||R[j]=='to')continue;const d=digs(R,j);if(d.s&&d.s.length<=3&&+d.s>0&&+d.s<=360){const base=Math.round(a.tg!=null?a.tg:a.h);out.push('H'+String((((base+dir*+d.s)%360)+360)%360||360).padStart(3,'0'));i=j+d.n-1}}
+  else if(w=='rate'||(w=='vertical'&&R[i+1]=='speed')){let j=i+1;if(R[j]=='speed')j++;if(R[j]=='of')j++;while(['descent','climb','descend','decent'].includes(R[j])||R[j]=='to')j++;const d=digs(R,j);if(d.s){let n=d.n,v=+d.s;if(R[j+n]=='thousand'){n++;const d2=digs(R,j+n);v=v*1000;if(d2.s){v+=+d2.s;n+=d2.n}}if(v>=100&&v<=8000){out.push('V'+Math.round(v/100)*100);i=j+n-1}}}
   else if(w=='mach'){let j=i+1;while(R[j]=='point'||R[j]=='decimal'||R[j]=='0'||R[j]=='zero')j++;const d=digs(R,j);if(d.s.length>=2){out.push('M.'+d.s.slice(0,2));i=j+d.n-1}}
   else if(w=='speed'||w=='reduce'||w=='increase'){let j=i+1;if(R[j]=='to')j++;if(R[j]=='mach'){continue}const d=digs(R,j);if(d.s.length==3){out.push('S'+d.s);i=j+d.n-1}}
   else if(w=='level'||((w=='climb'||w=='descend'||w=='maintain')&&R[i+1]!='level'&&R[i+1]!='flight')){let j=i+1;if(R[j]=='to'||R[j]=='and')j++;if(R[j]=='maintain')j++;if(R[j]=='flight')j++;if(R[j]=='level')j++;const d=digs(R,j);if(d.s.length>=2&&d.s.length<=3){out.push('F'+d.s);i=j+d.n-1}}
@@ -504,9 +506,9 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 03:40';window.BUILD=BUILD;
+const BUILD='2026-12-05 04:05';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
- if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='2026-12-05 03:40']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
+ if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
 addEventListener('keydown',e=>{if(e.key!='Delete'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!hook)return;e.preventDefault();const cs=hook.cs;A=A.filter(a=>a!==hook);hook=null;toast0('Борт '+cs+' видалено')});
 // перемикання сектора вручну на «усі» очищає збережене
