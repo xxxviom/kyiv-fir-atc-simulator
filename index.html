@@ -438,5 +438,35 @@ addEventListener('keydown',e=>{if(e.key=='`'&&!e.repeat&&e.target.tagName!='INPU
 document.getElementById('bar').insertBefore(bm,document.getElementById('cmd'));
 })();
 
+
+/* ===== Захист сесії: автозбереження, відновлення, попередження при оновленні ===== */
+(()=>{
+const KEY='kyivfir_session_v1';let ready=false;
+const ser=()=>JSON.stringify({v:1,saved:Date.now(),sec:SEC&&SEC.n,FLOW,T,spd,paused,ENT,view:{sc,ox,oy},hook:hook&&hook.cs,A:A.filter(a=>!a.land)},(k,v)=>(k=='z'||k=='vc'||k=='z0')?undefined:v);
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.v==1&&s.sec&&Array.isArray(s.A)&&Date.now()-s.saved<6*3600e3?s:null}catch(e){return null}};
+const drop=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
+const active=()=>SEC&&A.some(a=>a.own||inPoly(a.x,a.y,SEC.q));
+// 1) попередження браузера при оновленні/закритті
+addEventListener('beforeunload',e=>{if(!active())return;try{localStorage.setItem(KEY,ser())}catch(x){}e.preventDefault();e.returnValue='';return ''});
+// 2) автозбереження кожні 2 с (тільки в секторній сесії)
+setInterval(()=>{if(!ready||!SEC)return;try{localStorage.setItem(KEY,ser())}catch(e){}},2000);
+// перемикання сектора вручну на «усі» очищає збережене
+const ssEl=document.getElementById('ss');if(ssEl)ssEl.addEventListener('change',()=>{if(!ssEl.value)drop()});
+// 3) відновлення
+function restore(s){SEC=SECG.find(q=>q.n==s.sec)||null;if(!SEC){drop();return}
+ ssEl.value=SEC.n;FLOW=s.FLOW||FLOW;const fl=document.getElementById('fl');if(fl)fl.value=FLOW;const fv=document.getElementById('fv');if(fv)fv.textContent=FLOW;
+ A=s.A;A.forEach(a=>{a.hist=a.hist||[];a.vc=null});ENT=s.ENT||[];T=s.T;spd=s.spd||1;paused=true;
+ if(s.view){sc=s.view.sc;ox=s.view.ox;oy=s.view.oy}hook=s.hook?A.find(a=>a.cs==s.hook)||null:null;nsp=0;
+ toast0('Сесію відновлено, на ПАУЗІ. Натисніть паузу для продовження.')}
+function toast0(t){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1d3a2a;border:1px solid #4fd1a5;color:#cfe;padding:8px 14px;z-index:99;font:13px sans-serif';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
+const s0=load();
+if(!s0){ready=true}else{
+ const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:flex;align-items:center;justify-content:center;font:14px sans-serif';
+ const t=new Date(s0.saved),hh=t.toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'});
+ m.innerHTML='<div style="background:#1b2742;border:1px solid #9fb0d8;padding:18px 22px;max-width:420px;color:#e6ecff"><b style="font-size:16px">Знайдено незавершену сесію</b><p style="margin:10px 0">Сектор <b>'+s0.sec+'</b>, бортів: <b>'+s0.A.length+'</b>, збережено о <b>'+hh+'</b>.<br>Відновити повітряну обстановку чи почати нову?</p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="gn" style="padding:6px 14px">Почати нову</button><button id="gy" style="padding:6px 14px;background:#2fa35d;color:#fff;border:0">Відновити</button></div></div>';
+ document.body.appendChild(m);
+ m.querySelector('#gy').onclick=()=>{m.remove();restore(s0);ready=true};
+ m.querySelector('#gn').onclick=()=>{m.remove();drop();ready=true}}
+})();
 </script>
 <script>requestAnimationFrame(loop)</script></body></html>
