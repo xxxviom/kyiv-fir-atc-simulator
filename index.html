@@ -143,19 +143,23 @@ function refine(u,a,x,y){const fl=a.fl,la=y/60+LAT0,lo=x/(60*K)+LON0,n=u.n;
 function nextOpts(a){for(const q of pathAhead(a,500,6)){if(SEC&&inPoly(q[0],q[1],SEC.q))continue;let u=unitAt(q[0],q[1]);if(u)u=refine(u,a,q[0],q[1]);if(u&&!(SEC&&u.n.startsWith('Kyiv ')&&SEC.parts.includes(u.n.slice(5))))return['→ '+u.call+(u.freq?' '+u.freq:'')+(u.n.startsWith('Kyiv ')?' ('+(GRP[u.n.slice(5)]||u.n.slice(5))+')':u.lim?' ('+u.lim+')':'')]}return['— немає наступного —']}
 function nearFix(a){let b=null,bd=70;for(const n in FX){if(n[0]=='~'||n.length!=5||n[0]=='U'&&n[1]=='K')continue;const d=Math.hypot(FX[n][0]-a.x,FX[n][1]-a.y);if(d<bd){bd=d;b=n}}return b}
 function bandFree(x,L,ign){const lo=Math.min(x.fl,L)-9,hi=Math.max(x.fl,L)+9;for(const c of A){if(c===x||c===ign||c.land)continue;if(Math.hypot(c.x-x.x,c.y-x.y)>15)continue;const cl=Math.min(c.fl,c.tfl),ch=Math.max(c.fl,c.tfl);if(ch+9>lo&&cl-9<hi)return false}return true}
-function tcasLv(x,dir,p){const base=Math.round(x.fl/10)*10;for(let k=0;k<=12;k++){const L=base+dir*10*k;if(k>0&&(Math.abs(L-Math.round(p.fl/10)*10)>=10)&&L>=100&&L<=450&&bandFree(x,L,p))return L;}return null}
+function tcasLv(x,dir,p){const base=Math.round(x.fl/10)*10;for(let k=0;k<=12;k++){const L=base+dir*10*k;if(k>0&&(Math.abs(L-Math.round(p.fl/10)*10)>=10)&&L>=30&&L<=450&&bandFree(x,L,p))return L;}return null}
 function addRoute(a,str){let r0=false;str=str.trim().toUpperCase();if(str[0]=='='){r0=true;str=str.slice(1)}const ok=str.split(/[\s,]+/).filter(x=>x&&x!='DCT'&&x[0]!='~'&&FX[x]);if(!ok.length)return false;
  if(r0){a.rt=a.rt.slice(0,a.i).concat(ok);if(a.dest&&a.rt[a.rt.length-1]!=a.dest)a.rt.push(a.dest);a.eIdx=null}else{a.rt.splice(Math.min(a.i,a.rt.length),0,...ok);if(a.eIdx!=null&&a.i<=a.eIdx)a.eIdx+=ok.length}
  a.tg=null;refreshFpl(a);say(a,'dct',ok[0]);return true}
 function refreshFpl(a){if(a.fpl)a.fpl.rt=fplRoute(a.rt,a.fpl.star)}
 function addPt(a,n){if(!n||n[0]=='~'||!FX[n])return false;a.rt.splice(Math.min(a.i,a.rt.length),0,n);if(a.eIdx!=null&&a.i<=a.eIdx)a.eIdx++;a.tg=null;refreshFpl(a);say(a,'dct',n);return true}
 function delPt(a,n){const ix=a.rt.indexOf(n,a.i);if(ix<a.i||a.rt.length<=a.i+1&&ix==a.rt.length-1&&a.dest)return;a.rt.splice(ix,1);if(a.eIdx!=null&&ix<a.eIdx)a.eIdx--;refreshFpl(a)}
-function raPair(a,b){let best=null;for(const [up,dn] of[[a,b],[b,a]]){const lu=tcasLv(up,1,dn),ld=tcasLv(dn,-1,up);if(lu==null||ld==null)continue;const c=(lu-up.fl)+(dn.fl-ld);if(!best||c<best.c)best={up,dn,lu,ld,c}}
- if(!best){const lu=tcasLv(a,1,b)??tcasLv(a,-1,b),lb=tcasLv(b,-1,a)??tcasLv(b,1,a);if(lu==null||lb==null)return;best={up:a,dn:b,lu,ld:lb}}
- const{up,dn,lu,ld}=best;up.ra={t:T,o:dn,ret:up.tfl};dn.ra={t:T,o:up,ret:dn.tfl};up.tfl=lu;dn.tfl=ld;up.vs=4000;dn.vs=4000;say(up,lu>=up.fl?'tcc':'tcd');say(dn,ld>=dn.fl?'tcc':'tcd')}
-function endRA(a){const r=a.ra.ret;a.askRet=r;a.tfl=Math.round(a.fl/10)*10;a.vs=null;a.ra=null;say(a,'tce',r)}
-function tcasStep(){const n=A.length;for(let i=0;i<n;i++){const a=A[i];if(a.land||a.ra)continue;for(let j=i+1;j<n;j++){const b=A[j];if(b.land||b.ra)continue;if(Math.abs(a.fl-b.fl)<10&&Math.hypot(b.x-a.x,b.y-a.y)<5){raPair(a,b);break}}}
- A.forEach(a=>{if(a.ra&&T-a.ra.t>15){const o=a.ra.o;if(!o||o.land||!A.includes(o)||Math.hypot(o.x-a.x,o.y-a.y)>6)endRA(a)}})}
+function raPair(a,b){let best=null;
+ const hi=a.fl>b.fl+.5?[a,b]:b.fl>a.fl+.5?[b,a]:null;const opts=hi?[hi]:[[a,b],[b,a]];
+ for(const [up,dn] of opts){const lu=tcasLv(up,1,dn),ld=tcasLv(dn,-1,up);if(lu==null||ld==null)continue;const c=(lu-up.fl)+(dn.fl-ld);if(!best||c<best.c)best={up,dn,lu,ld,c}}
+ if(!best){for(const [up,dn] of[[a,b],[b,a]]){const lu=tcasLv(up,1,dn),ld=tcasLv(dn,-1,up);if(lu==null||ld==null)continue;const c=(lu-up.fl)+(dn.fl-ld);if(!best||c<best.c)best={up,dn,lu,ld,c}}}
+ if(!best)return;
+ const{up,dn,lu,ld}=best;up.ra={t:T,o:dn,ret:up.tfl,f0:up.fl,lvl:lu};dn.ra={t:T,o:up,ret:dn.tfl,f0:dn.fl,lvl:ld};up.tfl=lu;dn.tfl=ld;up.vs=4000;dn.vs=4000;say(up,'tcc');say(dn,'tcd')}
+function endRA(a){const r=a.ra.ret,lv=a.ra.lvl,f0=a.ra.f0;a.tfl=lv;a.vs=null;a.ra=null;const need=Math.abs(r-f0)>=10&&r!=lv;a.askRet=need?r:null;say(a,'tce',need?r:null)}
+function tcasStep(){const n=A.length;for(let i=0;i<n;i++){const a=A[i];if(a.land||a.ra)continue;for(let j=i+1;j<n;j++){const b=A[j];if(b.land||b.ra)continue;if(Math.hypot(b.x-a.x,b.y-a.y)<30&&Math.abs(a.fl-b.fl)<40&&raSoon(a,b)){raPair(a,b);break}}}
+ A.forEach(a=>{if(a.ra&&T-a.ra.t>15){const o=a.ra.o;if(!o||o.land||!A.includes(o)||(Math.hypot(o.x-a.x,o.y-a.y)>6&&(Math.abs(a.fl-a.ra.lvl)<1||T-a.ra.t>40)))endRA(a)}})}
+function raSoon(a,b){if(Math.abs(a.fl-b.fl)<10&&Math.hypot(b.x-a.x,b.y-a.y)<5)return true;const P=traj(a,6,5),Q=traj(b,6,5);for(let k=1;k<=5;k++)if(Math.abs(P[k][2]-Q[k][2])<10&&Math.hypot(P[k][0]-Q[k][0],P[k][1]-Q[k][1])<5)return true;return false}
 function entryDist(a){let d=0;for(let i=0;i<a.rt.length-1;i++){const p=FX[a.rt[i]],q=FX[a.rt[i+1]],L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(L/2));for(let j=0;j<=n;j++)if(inPoly(p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n,SEC.q))return d+L*j/n;d+=L}return null}
 function placeAt(a,Ld){let d=0;for(let i=0;i<a.rt.length-1;i++){const p=FX[a.rt[i]],q=FX[a.rt[i+1]],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d+L>=Ld||i==a.rt.length-2){const u=L?Math.max(0,Math.min(1,(Ld-d)/L)):0;a.x=p[0]+(q[0]-p[0])*u;a.y=p[1]+(q[1]-p[1])*u;a.i=i+1;a.h=(Math.atan2(q[0]-p[0],q[1]-p[1])/TL+360)%360;return}d+=L}}
 function pathPt(a,t){const q=pathAhead(a,a.gs*t/3600,3);return q.length?q[q.length-1]:[a.x,a.y]}
@@ -289,7 +293,7 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else if(k=='spd')t='Speed '+dg(v)+' knots';else if(k=='spdM')t='Speed Mach decimal '+dg(String(Math.round(v*100)).padStart(2,'0'));
  else if(k=='hdg')t='Heading '+dg(String(v).padStart(3,'0'));
  else if(k=='vs')t='Rate of '+(a.tfl<a.fl?'descent ':'climb ')+ftW(v)+' feet per minute';
- else if(k=='dct')t='Direct '+((String(v).length==4&&AP[v])?nato(v):String(v).toLowerCase());else if(k=='tcc')t='TCAS climb';else if(k=='tcd')t='TCAS descent';else if(k=='tce')t='Clear of conflict, request flight level '+dg(String(v).padStart(3,'0'));
+ else if(k=='dct')t='Direct '+((String(v).length==4&&AP[v])?nato(v):String(v).toLowerCase());else if(k=='tcc')t='TCAS climb';else if(k=='tcd')t='TCAS descent';else if(k=='tce')t='Clear of conflict'+(v?', request flight level '+dg(String(v).padStart(3,'0')):'');
  else if(k=='hk'){const m=String(v).match(/^→ (.+?)(?: (\d{3}\.\d{3}))?(?: \(.+\))?$/);if(!m)return;t='Contact '+m[1]+(m[2]?' '+dg(m[2]):'')}
  else if(k=='chk'){const f=nearFix(a);full='Kyiv Radar, '+cs+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}else if(k=='chk2'){const f=nearFix(a);full='Kyiv Radar, '+cs+', again'+(f?', over '+f.toLowerCase():'')+', flight level '+FLs}
  else return;
