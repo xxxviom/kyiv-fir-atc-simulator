@@ -198,7 +198,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min((now-last)/1000,.2)*(paused?0:spd);last=now;T+=dt;
  if(dt>0){A.forEach(a=>step(a,dt));swt+=dt;while(swt>=5){swt-=5;A.forEach(snap)}A.forEach(a=>{a.sec=secOf(a);if(SEC){const inn=inPoly(a.x,a.y,SEC.q);if(inn)a.seen=true;if(!inn&&a.seen&&dpoly(a.x,a.y,SEC.q)>60)a.land=1;if(inn&&!a.in){a.in=true;ENT.push(T)}
    if(!inn&&a.in&&dpoly(a.x,a.y,SEC.q)>3){a.in=false;if(a.own){a.own=false;mmsg='Не передано: '+a.cs}a.xfer=false}
-   if(!inn&&!a.own&&!a.called&&!a.xfer&&etaSec(a)<=60){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
+   if(window.PTT){}else if(!inn&&!a.own&&!a.called&&!a.xfer&&etaSec(a)<=60){a.called=true;a.callT=T;a.cf=performance.now();say(a,'chk')}else if(a.called&&!a.own&&!a.xfer&&!(a.seen&&!inn)&&T-(a.callT||0)>=15){a.callT=T;a.cf=performance.now();say(a,'chk2')}}});tcasStep();A=A.filter(a=>!a.land&&Math.hypot(a.x,a.y)<700&&!(a.tg==null&&a.i>=a.rt.length&&Math.hypot(a.x,a.y)>250));
   nsp+=dt;if(nsp>(SEC?3600/FLOW:14)&&A.length<90&&(!SEC||A.filter(a=>a.own||inPoly(a.x,a.y,SEC.q)||etaEnter(a)<2400).length<15)){nsp=0;spawn()}
   conflictStep()}
  draw();requestAnimationFrame(loop)}
@@ -310,7 +310,7 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else return;
  if(!full)full=t+', '+cs;
  if(!a.vc){const vs=vcs();a.vc={v:vs.length?vs[Math.random()*vs.length|0]:null,p:.6+Math.random()*.9,r:.9+Math.random()*.25}}
- const u=new SpeechSynthesisUtterance(full);u.lang='en-GB';if(a.vc.v){u.voice=a.vc.v;u.lang=a.vc.v.lang}u.pitch=a.vc.p;u.rate=a.vc.r;setTimeout(()=>speechSynthesis.speak(u),700+Math.random()*900)}
+ const u=new SpeechSynthesisUtterance(full);u.lang='en-GB';if(a.vc.v){u.voice=a.vc.v;u.lang=a.vc.v.lang}u.pitch=a.vc.p;u.rate=a.vc.r;setTimeout(()=>{if(!window.PTT)speechSynthesis.speak(u)},700+Math.random()*900)}
 const sp=document.createElement('div');sp.style.cssText='position:absolute;left:8px;bottom:54px;background:rgba(52,78,140,.96);border:1px solid #9fb0d8;padding:6px;display:none;z-index:8;width:230px';
 sp.innerHTML='<b>СЕКТОР</b><br><select id="ss" style="width:100%"></select><br>ПС/год через сектор: <b id="fv">35</b><input id="fl" type="range" min="5" max="120" value="35" style="width:100%"><div id="sx" style="color:#ffd24a"></div><div style="font-size:11px">Клік на позивний: прийом/передача. Темно-зелений — не на зв\'язку, яскраво-зелений позивний — борт викликає (прийміть), білий — на зв\'язку, бірюзовий — передано.</div>';document.body.appendChild(sp);
 const ss=sp.querySelector('#ss');ss.innerHTML='<option value="">— усі (без секторів) —</option>'+SECG.map(q=>'<option>'+q.n+'</option>').join('');
@@ -440,16 +440,16 @@ function micHelp(code){const fileP=location.protocol=='file:';const base='Мік
  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast(base+'Відкрийте сторінку через http://localhost або https.',9000);return}
  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());toast(fileP?base+'Мікрофон доступний, але Chrome не дає розпізнавання зі сторінки file://. Запустіть через localhost (див. інструкцію) або https.':'Дозвіл на мікрофон отримано. Натисніть PTT ще раз.',10000)}).catch(er=>{const n=er&&er.name;toast(base+(n=='NotFoundError'?'Мікрофон не знайдено: підключіть його та перевірте Windows → Параметри → Звук → Введення.':'Дозвіл відхилено: натисніть значок 🔒/мікрофона ліворуч від адреси → Мікрофон → Дозволити, потім оновіть сторінку; також перевірте Windows → Конфіденційність → Мікрофон.')+(fileP?' Для file:// краще використати localhost.':''),12000)})}
 function startDic(){if(!dic){micHelp('немає розпізнавання');return}useDic=true;buf='';dic.start({language:'en'}).catch(e=>toast('Мікрофон: '+esc(e&&e.code||e),3000));toast('🎤 слухаю (Claude)…')}
-function start(){buf='';if(useDic||!SR){startDic();return}if(on)return;
+function start(){window.PTT=true;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}buf='';if(useDic||!SR){startDic();return}if(on)return;
  rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=4;rec.continuous=false;
  try{if(!noPh&&window.SpeechRecognitionPhrase&&'phrases' in rec)rec.phrases=hintPhrases().map(t=>new SpeechRecognitionPhrase(t,6))}catch(e){}
  rec.onresult=ev=>handle([...ev.results[0]].map(x=>x.transcript));
  rec.onerror=e=>{on=false;bm.classList.remove('on');if(e.error=='phrases-not-supported'||e.error=='language-not-supported'&&!noPh){noPh=true;setTimeout(start,50);return}if(e.error=='not-allowed'||e.error=='service-not-allowed'){if(dic){useDic=true;toast('Chrome-розпізнавання заблоковане в цьому вікні, перемикаюсь на Claude. Натисніть ще раз.',4000)}else micHelp(e.error)}else if(e.error!='no-speech'&&e.error!='aborted')toast('Мікрофон: '+esc(e.error),3000)};
  rec.onend=()=>{on=false;bm.classList.remove('on');if(tt.textContent.includes('слухаю'))tt.style.display='none'};
  try{rec.start();on=true;bm.classList.add('on');toast('🎤 слухаю (Chrome/Edge)…')}catch(e){}}
-async function stop(){if(useDic&&dic){if(!dic.active())return;try{await dic.stop()}catch(e){}const t=buf.trim();buf='';if(t)handle([t]);else toast('Нічого не почуто',2500);return}if(rec&&on)try{rec.stop()}catch(e){}}
+async function stop(){window.PTT=false;if(useDic&&dic){if(!dic.active())return;try{await dic.stop()}catch(e){}const t=buf.trim();buf='';if(t)handle([t]);else toast('Нічого не почуто',2500);return}if(rec&&on)try{rec.stop()}catch(e){}}
 bm.onmousedown=e=>{e.preventDefault();start()};bm.onmouseup=stop;bm.onmouseleave=stop;bm.ontouchstart=e=>{e.preventDefault();start()};bm.ontouchend=stop;
-addEventListener('keydown',e=>{if(e.key=='`'&&!e.repeat&&e.target.tagName!='INPUT'){e.preventDefault();start()}});addEventListener('keyup',e=>{if(e.key=='`')stop()});
+addEventListener('keydown',e=>{if(e.key=='`'&&!e.repeat&&e.target.tagName!='INPUT'){e.preventDefault();start()}});addEventListener('keyup',e=>{if(e.key=='`')stop()});addEventListener('blur',()=>{if(window.PTT)stop()});
 document.getElementById('bar').insertBefore(bm,document.getElementById('cmd'));
 })();
 
