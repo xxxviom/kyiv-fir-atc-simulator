@@ -174,7 +174,7 @@ function step(a,dt){let th=a.tg;
  if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-3*dt,Math.min(3*dt,d))+360)%360}
  {const tg=a.tgs??natSpd(a);a.gs+=Math.max(-2*dt,Math.min(2*dt,tg-a.gs))}
  const dl=a.tfl-a.fl,vr=(a.vs||a.vsAuto||((PRF[a.tp]||PRF['B738/M'])[a.tfl>a.fl?'roc':'rod']))/6000;a.fl+=Math.max(-vr*dt,Math.min(vr*dt,dl));
- if(a.dest){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]);if(!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)))&&!a.ra&&!a.askRet)autoVert(a,d);if(d<3.5)a.land=1}
+ if(a.dest){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]);if(!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)))&&!a.ra&&!a.askRet)autoVert(a,d);if(d<3.5||a.fl<=50.5)a.land=1}
   const v=a.gs*dt/3600,r=a.h*Math.PI/180;a.x+=Math.sin(r)*v;a.y+=Math.cos(r)*v}
 
 /* ===== Прогноз конфліктів (червона точка) + STCA (за 60 с) ===== */
@@ -471,6 +471,8 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  cm.innerHTML='<div style="background:#2a1b1b;border:1px solid #ff7a7a;padding:18px 22px;max-width:430px;color:#ffe6e6"><b style="font-size:16px">⚠ Оновити сторінку?</b><p style="margin:10px 0">Триває сесія в секторі <b>'+SEC.n+'</b>. Оновлення перерве поточну повітряну обстановку. Після оновлення можна буде відновити збережений стан.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="rn" style="padding:6px 14px;background:#2fa35d;color:#fff;border:0">Залишитись</button><button id="ry" style="padding:6px 14px">Оновити</button></div></div>';
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
+// DEL: видалити виділений (hooked) борт
+addEventListener('keydown',e=>{if(e.key!='Delete'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!hook)return;e.preventDefault();const cs=hook.cs;A=A.filter(a=>a!==hook);hook=null;toast0('Борт '+cs+' видалено')});
 // перемикання сектора вручну на «усі» очищає збережене
 const ssEl=document.getElementById('ss');if(ssEl)ssEl.addEventListener('change',()=>{if(!ssEl.value)drop()});
 // 3) відновлення
