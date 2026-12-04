@@ -158,8 +158,8 @@ function raPair(a,b){let best=null;
  const{up,dn,lu,ld}=best;up.ra={t:T,o:dn,ret:up.tfl,f0:up.fl,lvl:lu};dn.ra={t:T,o:up,ret:dn.tfl,f0:dn.fl,lvl:ld};up.tfl=lu;dn.tfl=ld;up.vs=4000;dn.vs=4000;say(up,'tcc');say(dn,'tcd')}
 function endRA(a){const r=a.ra.ret,lv=a.ra.lvl,f0=a.ra.f0;a.tfl=lv;a.vs=null;a.ra=null;const need=Math.abs(r-f0)>=10&&r!=lv;a.askRet=need?r:null;say(a,'tce',need?r:null)}
 function tcasStep(){const n=A.length;for(let i=0;i<n;i++){const a=A[i];if(a.land||a.ra)continue;for(let j=i+1;j<n;j++){const b=A[j];if(b.land||b.ra)continue;if(Math.hypot(b.x-a.x,b.y-a.y)<30&&Math.abs(a.fl-b.fl)<40&&raSoon(a,b)){raPair(a,b);break}}}
- A.forEach(a=>{if(a.ra&&T-a.ra.t>15){const o=a.ra.o;if(!o||o.land||!A.includes(o)||T-a.ra.t>240)endRA(a);else{const rx=o.x-a.x,ry=o.y-a.y,ra_=a.h*Math.PI/180,ro=o.h*Math.PI/180,vx=Math.sin(ro)*o.gs-Math.sin(ra_)*a.gs,vy=Math.cos(ro)*o.gs-Math.cos(ra_)*a.gs;const div=rx*vx+ry*vy>0;if(div&&Math.hypot(rx,ry)>3&&(Math.abs(a.fl-a.ra.lvl)<1||T-a.ra.t>40))endRA(a)}}})}
-/* TCAS: половина мінімумів диспетчера (диспетчер 5 NM / 10 FL → TCAS 2.5 NM / 5 FL), прогноз ~25 с */
+ A.forEach(a=>{if(a.ra&&T-a.ra.t>15){const o=a.ra.o;if(!o||o.land||!A.includes(o)||T-a.ra.t>60)endRA(a);else if(Math.abs(a.fl-a.ra.lvl)<1&&Math.abs(o.fl-(o.ra?o.ra.lvl:o.tfl))<1&&Math.abs(a.fl-o.fl)>=10)endRA(a)}})}
+/* TCAS: половина мінімумів диспетчера (5 NM / 10 FL → 2.5 NM / 5 FL), прогноз ~25 с */
 const RA_H=2.5,RA_V=5;
 function raSoon(a,b){if(Math.abs(a.fl-b.fl)<RA_V&&Math.hypot(b.x-a.x,b.y-a.y)<RA_H)return true;const P=traj(a,6,5),Q=traj(b,6,5);for(let k=1;k<=5;k++)if(Math.abs(P[k][2]-Q[k][2])<RA_V&&Math.hypot(P[k][0]-Q[k][0],P[k][1]-Q[k][1])<RA_H)return true;return false}
 function entryDist(a){let d=0;for(let i=0;i<a.rt.length-1;i++){const p=FX[a.rt[i]],q=FX[a.rt[i+1]],L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(L/2));for(let j=0;j<=n;j++)if(inPoly(p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n,SEC.q))return d+L*j/n;d+=L}return null}
@@ -477,7 +477,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-04 23:55';window.BUILD=BUILD;
+const BUILD='2026-12-05 00:05';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
