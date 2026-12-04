@@ -171,7 +171,7 @@ function secOf(a){for(const q of SECS)if(inPoly(a.x,a.y,q.q))return q.n;return n
 populate(36);
 function step(a,dt){let th=a.tg;
  if(th==null&&a.rt&&a.i<a.rt.length){const f=FX[a.rt[a.i]],dx=f[0]-a.x,dy=f[1]-a.y;th=(Math.atan2(dx,dy)*180/Math.PI+360)%360;if(Math.hypot(dx,dy)<2.5)a.i++}
- if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-3*dt,Math.min(3*dt,d))+360)%360}
+ if(th!=null){let d=((th-a.h+540)%360)-180;a.h=(a.h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
  {const tg=a.tgs??natSpd(a);a.gs+=Math.max(-2*dt,Math.min(2*dt,tg-a.gs))}
  const dl=a.tfl-a.fl,vr=(a.vs||a.vsAuto||((PRF[a.tp]||PRF['B738/M'])[a.tfl>a.fl?'roc':'rod']))/6000;a.fl+=Math.max(-vr*dt,Math.min(vr*dt,dl));
  if(a.dest){const d=Math.hypot(a.x-AP[a.dest][0],a.y-AP[a.dest][1]);if(!(SEC&&(a.own||inPoly(a.x,a.y,SEC.q)))&&!a.ra&&!a.askRet)autoVert(a,d);if(d<3.5||a.fl<=50.5)a.land=1}
@@ -181,7 +181,7 @@ function step(a,dt){let th=a.tg;
 const CONF=new Set();let cfT=0;
 function traj(a,N,dt){let x=a.x,y=a.y,h=a.h,fl=a.fl,i=a.i;const o=[[x,y,fl]];const prf=PRF[a.tp]||PRF['B738/M'];const vr=(a.vs||a.vsAuto||prf[a.tfl>a.fl?'roc':'rod']||2000)/6000;const v=(a.gs||300)/3600*dt;
  for(let k=0;k<N;k++){let th=a.tg;if(th==null&&a.rt&&i<a.rt.length){const f=FX[a.rt[i]];if(f){const dx=f[0]-x,dy=f[1]-y;th=(Math.atan2(dx,dy)*180/Math.PI+360)%360;if(Math.hypot(dx,dy)<2.5)i++}}
-  if(th!=null){const d=((th-h+540)%360)-180;h=(h+Math.max(-3*dt,Math.min(3*dt,d))+360)%360}
+  if(th!=null){const d=((th-h+540)%360)-180;h=(h+Math.max(-1.5*dt,Math.min(1.5*dt,d))+360)%360}
   fl+=Math.max(-vr*dt,Math.min(vr*dt,a.tfl-fl));const r=h*Math.PI/180;x+=Math.sin(r)*v;y+=Math.cos(r)*v;o.push([x,y,fl])}return o}
 function conflictStep(){const n=performance.now();if(n-cfT<400)return;cfT=n;STCA.clear();CONF.clear();
  const rel=a=>!SEC||a.own||inPoly(a.x,a.y,SEC.q);const L=A.filter(a=>!a.land&&rel(a));const DT=5,N=120;const TR=L.map(a=>traj(a,N,DT));
@@ -477,7 +477,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-05 00:05';window.BUILD=BUILD;
+const BUILD='2026-12-05 00:12';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
