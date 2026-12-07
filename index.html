@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kyiv FIR — ATC тренажер</title>
 <style>
-:root{--bg:#74737c;--tx:#fff;--bar:#94a3d3;--bd:#9fb0d8;--rt:#58d3b4;--bh:62px}
+:root{--bg:#5d5c63;--tx:#fff;--bar:#94a3d3;--bd:#9fb0d8;--rt:#58d3b4;--bh:62px}
 
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#111;font:12px/1.2 "DejaVu Sans Mono","Lucida Console",monospace;color:var(--tx);overflow:hidden}
 #c{position:absolute;inset:0 0 var(--bh) 0;width:100%;height:calc(100% - var(--bh));background:var(--bg);cursor:crosshair}
@@ -578,7 +578,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-08 04:40';window.BUILD=BUILD;
+const BUILD='2026-12-08 04:50';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
