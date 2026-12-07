@@ -268,7 +268,7 @@ function labOff(x,y,a){const W=(a&&a.lw)||140,H=LH(),P=[[14,-50],[14,-20],[14,10
  if(a&&a.lc!=null){const c=cand.find(c=>c[0]==a.lc);if(c&&ov(mk(c))==0)return[c[1]+2,c[2]+BFA]}
  let best=null,bo=1e18;for(const c of cand){const o=ov(mk(c));if(o==0){if(a)a.lc=c[0];return[c[1]+2,c[2]+BFA]}if(o<bo){bo=o;best=c}}
  if(a)a.lc=best[0];return[best[1]+2,best[2]+BFA]}
-const HIDE={'Dnipro-North':new Set([8,9]),'Dnipro-North DVC':new Set([101,102]),'Kyiv':new Set([105,106]),'Kyiv BVO':new Set([7,8]),'Lviv LVE':new Set([202])};
+const HIDE={'Dnipro-North DVC':new Set([101]),'Lviv LVE':new Set([202])};
 function edgeDh(p,z){const R=z.q,H=HIDE[z.n];if(!H)return edgeD(p,R);let m=1e9;for(let i=0;i<R.length;i++){if(H.has(i))continue;const a=R[i],b=R[(i+1)%R.length],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);if(d<m)m=d}return m}
 let BRU={},BRK='';function edgeD(p,R){let m=1e9;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);if(d<m)m=d}return m}
 function onBorder(n){if(n in BRU)return BRU[n];const p=FX[n];let m=edgeD(p,UAR);for(const z of AA)if(z.t=='CTA'||z.t=='TMA')m=Math.min(m,edgeDh(p,z));return BRU[n]=m<=1}
@@ -580,7 +580,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-08 05:25';window.BUILD=BUILD;
+const BUILD='2026-12-08 05:40';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
