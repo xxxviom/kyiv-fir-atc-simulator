@@ -387,7 +387,7 @@ function say(a,k,v){if(!VOX||!window.speechSynthesis)return;const cs=(TEL[a.cs.s
  else if(k=='vs')t='Rate of '+(a.tfl<a.fl?'descent ':'climb ')+ftW(v)+' feet per minute';
  else if(k=='dct')t='Direct '+((String(v).length==4&&AP[v])?nato(v):String(v).toLowerCase());else if(k=='tcc')t='TCAS climb';else if(k=='tcd')t='TCAS descent';else if(k=='tce')t='Clear of conflict'+(v?', request flight level '+dg(String(v).padStart(3,'0')):'');
  else if(k=='hk'){const m=String(v).match(/^→ (.+?)(?: (\d{3}\.\d{3}))?(?: \(.+\))?$/);if(!m)return;t='Contact '+m[1]+(m[2]?' '+dg(m[2]):'')}
- else if((k=='chk'||k=='chk2')&&a.afiz){full='Kyiv Radar, '+cs+', just departed from '+AFIZ[a.dep]+', request to enter controlled airspace, cruising level '+dg(String(a.crz||a.cfl).padStart(3,'0'))}else if(k=='chk'&&a.dep){full='Kyiv Radar, '+cs+', passing flight level '+FLs+', climbing flight level '+dg(String(Math.round(a.tfl)).padStart(3,'0'))+((a.crz||0)>Math.round(a.tfl)?', request cruising level '+dg(String(a.crz).padStart(3,'0')):'')}else if(k=='chk'){full='Kyiv Radar, '+cs+posRep(a)+', flight level '+FLs}else if(k=='chk2'){full='Kyiv Radar, '+cs+', again'+posRep(a)+', flight level '+FLs}
+ else if((k=='chk'||k=='chk2')&&a.afiz){full='Kyiv Radar, '+cs+', just departed from '+AFIZ[a.dep]+', request to enter controlled airspace, cruising level '+dg(String(a.crz||a.cfl).padStart(3,'0'))}else if(k=='chk'&&a.dep){full='Kyiv Radar, '+cs+(Math.abs(a.fl-a.tfl)<1?', flight level '+FLs:', passing flight level '+FLs+', climbing flight level '+dg(String(Math.round(a.tfl)).padStart(3,'0')))+((a.crz||0)>Math.round(a.tfl)?', request cruising level '+dg(String(a.crz).padStart(3,'0')):'')}else if(k=='chk'){full='Kyiv Radar, '+cs+posRep(a)+', flight level '+FLs}else if(k=='chk2'){full='Kyiv Radar, '+cs+', again'+posRep(a)+', flight level '+FLs}
  else return;
  if(!full)full=t+', '+cs;
  if(!a.vc){const vs=vcs();a.vc={v:vs.length?vs[Math.random()*vs.length|0]:null,p:.6+Math.random()*.9,r:.9+Math.random()*.25}}
@@ -583,7 +583,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-09 01:10';window.BUILD=BUILD;
+const BUILD='2026-12-09 01:25';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
