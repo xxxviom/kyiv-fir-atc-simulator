@@ -142,7 +142,9 @@ function crosses2(p){if(!SEC)return true;for(let i=0;i<p.length-1;i++){const a=F
 /* ===== Вильоти з аеропортів (UKBB, UKKK часті; UKWW, UKKV, UKDR, UKKG рідкі) ===== */
 AP.UKWW=xy(49.2395,28.6139);AP.UKKV=xy(50.2706,28.7386);AP.UKDR=xy(48.0431,33.2079);AP.UKKG=xy(48.5413,32.2828);for(const q of['UKWW','UKKV','UKDR','UKKG'])FX[q]=AP[q];
 const AFIZ={UKWW:'Vinnytsia',UKKV:'Zhytomyr',UKDR:'Kryvyi Rih',UKKG:'Kropyvnytskyi'};
-function callDue(a,inn){if(a.afiz)return a.fl>=49.5;if(a.dep)return inn||etaSec(a)<=60;return !inn&&etaSec(a)<=60}
+/* TMA Kyiv у межах сектору WEST: верхня межа FL275 — до виходу за бічні межі TMA або FL265 борт на зв'язок не виходить */
+function tmaHold(a){if(!SEC||SEC.n!='WEST'||a.afiz||a.fl>=275)return false;if(!inPoly(a.x,a.y,SEC.q))return false;return AA.some(z=>z.t=='TMA'&&z.n.startsWith('Kyiv ')&&inPoly(a.x,a.y,z.q))}
+function callDue(a,inn){if(a.afiz)return a.fl>=49.5;if(tmaHold(a)){a.tmaIn=true;return a.fl>=265}if(a.tmaIn)return true;if(a.dep)return inn||etaSec(a)<=60;return !inn&&etaSec(a)<=60}
 const DEPW=[['UKBB',.42],['UKKK',.3],['UKWW',.07],['UKKV',.06],['UKDR',.08],['UKKG',.07]];
 function spawnDep(){let x=Math.random(),ap='UKBB';for(const[q,w]of DEPW){if(x<w){ap=q;break}x-=w}
  const f=AP[ap];if(A.some(b=>Math.hypot(b.x-f[0],b.y-f[1])<4&&b.fl<80))return null;
@@ -583,7 +585,7 @@ let cm=null;function confirmReload(){if(cm)return;try{localStorage.setItem(KEY,s
  document.body.appendChild(cm);cm.querySelector('#rn').onclick=()=>{cm.remove();cm=null};cm.querySelector('#ry').onclick=()=>{window.__noWarn=true;location.reload()}}
 addEventListener('keydown',e=>{const r=e.key=='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='r');if(r&&active()&&!window.__noWarn){e.preventDefault();confirmReload()}},true);
 // версія збірки + перевірка наявності новішої
-const BUILD='2026-12-09 01:25';window.BUILD=BUILD;
+const BUILD='2026-12-12 01:10';window.BUILD=BUILD;
 (()=>{const st=document.getElementById('st');if(st){const o=st.textContent;new MutationObserver(()=>{if(!st.textContent.includes('v'+BUILD))st.textContent+='  v'+BUILD}).observe(st,{childList:true,characterData:true,subtree:true})}
  if(location.protocol.startsWith('http'))fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:50px;transform:translateX(-50%);background:#5a3a10;border:1px solid #ffd24a;color:#fff;padding:8px 14px;z-index:300;font:13px sans-serif;cursor:pointer';d.textContent='Доступна нова версія (v'+m[1]+'), у вас v'+BUILD+'. Натисніть, щоб оновити.';d.onclick=()=>{window.__noWarn=true;location.href=location.pathname+'?v='+Date.now()};document.body.appendChild(d)}}).catch(()=>{})})();
 // DEL: видалити виділений (hooked) борт
@@ -657,7 +659,7 @@ function manSpawn(e){
  if(A.some(b=>!b.land&&b.cs==String(e.cs).toUpperCase())){toastM('FPL '+e.cs+': позивний вже в ефірі');return null}
  const a=manMake(e);if(!a){toastM('FPL '+e.cs+': некоректний маршрут');return null}
  A.push(a);
- if(SEC&&!a.dep&&inPoly(a.x,a.y,SEC.q)){a.called=true;a.callT=T;a.cf=performance.now();a.seen=true;a.in=true;ENT.push(T);try{say(a,'chk')}catch(x){}}
+ if(SEC&&!a.dep&&inPoly(a.x,a.y,SEC.q)&&!tmaHold(a)){a.called=true;a.callT=T;a.cf=performance.now();a.seen=true;a.in=true;ENT.push(T);try{say(a,'chk')}catch(x){}}
  return a}
 window.manTick=function(dt){
  MAN.clock+=dt;
